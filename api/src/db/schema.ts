@@ -1,4 +1,5 @@
 import { pgTable, serial, text, integer, timestamp } from 'drizzle-orm/pg-core'
+import { relations } from 'drizzle-orm'
 
 export const productTypes = pgTable('product_types', {
   id: serial('id').primaryKey(),
@@ -23,11 +24,22 @@ export const transactions = pgTable('transactions', {
   id: serial('id').primaryKey(),
   kode: text('kode').notNull().unique(),
   tanggal: timestamp('tanggal').notNull(),
-  jenisProduk: text('jenis_produk').notNull(),
+  jenisProdukId: integer('jenis_produk_id').notNull().references(() => productTypes.id),
   quantity: integer('quantity').notNull(),
   hargaSatuan: integer('harga_satuan').notNull(),
   totalHarga: integer('total_harga').notNull(),
-  tipePembayaran: text('tipe_pembayaran').notNull(),
+  tipePembayaranId: integer('tipe_pembayaran_id').notNull().references(() => paymentTypes.id),
   createdAt: timestamp('created_at').defaultNow().notNull(),
   updatedAt: timestamp('updated_at').defaultNow().notNull(),
 })
+
+export const transactionsRelations = relations(transactions, ({ one }) => ({
+  jenisProduk: one(productTypes, {
+    fields: [transactions.jenisProdukId],
+    references: [productTypes.id],
+  }),
+  tipePembayaran: one(paymentTypes, {
+    fields: [transactions.tipePembayaranId],
+    references: [paymentTypes.id],
+  }),
+}))
