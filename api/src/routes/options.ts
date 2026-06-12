@@ -5,6 +5,7 @@ import { productTypes, paymentTypes } from '../db/schema.js'
 interface OptionItem {
   label: string
   value: number
+  hargaSatuan: number
 }
 
 interface OptionsResponse {
@@ -22,7 +23,7 @@ export async function optionsRoutes(app: FastifyInstance) {
     ])
 
     return {
-      jenisProduk: products.map((p) => ({ label: p.name, value: p.id })),
+      jenisProduk: products.map((p) => ({ label: p.name, value: p.id, hargaSatuan: p.hargaSatuan })),
       tipePembayaran: payments.map((p) => ({ label: p.name, value: p.id })),
     }
   })

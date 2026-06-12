@@ -105,6 +105,7 @@ Four tables defined in `schema.ts`. Drizzle ORM returns **camelCase** keys (e.g.
 |---|---|---|
 | id | serial | PK |
 | name | text | UNIQUE, e.g. "Oli", "Tambal Ban", "Asuransi" |
+| harga_satuan | integer | default 0, e.g. Oli=20000, Tambal Ban=10000, Asuransi=15000 |
 | created_at | timestamp | default now() |
 
 ### payment_types

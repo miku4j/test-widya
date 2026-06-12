@@ -32,6 +32,11 @@ function calculateTotal() {
   totalHarga.value = (quantity.value || 0) * (hargaSatuan.value || 0)
 }
 
+watch(jenisProdukId, (id) => {
+  const option = optionsStore.jenisProdukOptions.find((o) => o.value === id)
+  if (option) hargaSatuan.value = option.hargaSatuan
+})
+
 watch([quantity, hargaSatuan], calculateTotal)
 
 function reset() {
@@ -67,7 +72,6 @@ function submit() {
     tanggal: tanggal.value.toISOString(),
     jenisProdukId: jenisProdukId.value,
     quantity: quantity.value,
-    harga_satuan: hargaSatuan.value,
     tipePembayaranId: tipePembayaranId.value,
   })
 }
@@ -108,11 +112,10 @@ function submit() {
       <div class="flex flex-col gap-1">
         <label class="text-sm font-medium">Harga Satuan</label>
         <InputNumber
-          v-model="hargaSatuan"
+          :modelValue="hargaSatuan"
           :min="0"
-          :useGrouping="false"
+          disabled
           fluid
-          @input="calculateTotal"
         />
       </div>
 

@@ -1,6 +1,6 @@
 import { FastifyInstance } from 'fastify'
 import { db } from '../db/connection.js'
-import { transactions } from '../db/schema.js'
+import { transactions, productTypes } from '../db/schema.js'
 import { eq, and, gte, lte, desc } from 'drizzle-orm'
 import crypto from 'node:crypto'
 
@@ -8,8 +8,16 @@ interface TransactionBody {
   tanggal: string
   jenisProdukId: number
   quantity: number
-  hargaSatuan: number
   tipePembayaranId: number
+}
+
+async function getHargaSatuan(jenisProdukId: number) {
+  const [product] = await db
+    .select()
+    .from(productTypes)
+    .where(eq(productTypes.id, jenisProdukId))
+    .limit(1)
+  return product?.hargaSatuan ?? null
 }
 
 async function withJoins(id: number) {
@@ -57,7 +65,10 @@ export async function transactionRoutes(app: FastifyInstance) {
   app.post('/', async (request, reply) => {
     const body = request.body as TransactionBody
     const quantity = Number(body.quantity)
-    const hargaSatuan = Number(body.harga_satuan)
+    const hargaSatuan = await getHargaSatuan(body.jenisProdukId)
+    if (hargaSatuan === null) {
+      return reply.status(400).send({ error: 'Invalid product type' })
+    }
     const totalHarga = quantity * hargaSatuan
     const kode = `T-${crypto.randomUUID().slice(0, 8)}`
 
@@ -82,7 +93,10 @@ export async function transactionRoutes(app: FastifyInstance) {
     const { id } = request.params as { id: string }
     const body = request.body as TransactionBody
     const quantity = Number(body.quantity)
-    const hargaSatuan = Number(body.harga_satuan)
+    const hargaSatuan = await getHargaSatuan(body.jenisProdukId)
+    if (hargaSatuan === null) {
+      return reply.status(400).send({ error: 'Invalid product type' })
+    }
     const totalHarga = quantity * hargaSatuan
 
     await db

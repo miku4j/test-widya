@@ -5,6 +5,7 @@ import api from '@/services/api'
 export interface Option {
   label: string
   value: number
+  hargaSatuan: number
 }
 
 interface OptionsResponse {

@@ -74,6 +74,7 @@ describe('Options', () => {
     expect(body.tipePembayaran.length).toBeGreaterThanOrEqual(4)
     expect(body.jenisProduk[0]).toHaveProperty('label')
     expect(body.jenisProduk[0]).toHaveProperty('value')
+    expect(body.jenisProduk[0]).toHaveProperty('hargaSatuan')
   })
 })
 
@@ -104,7 +105,6 @@ describe('Transactions', () => {
         tanggal: '2026-06-11T10:00:00.000Z',
         jenisProdukId: 1,
         quantity: 2,
-        harga_satuan: 20000,
         tipePembayaranId: 1,
       },
     })
@@ -149,7 +149,6 @@ describe('Transactions', () => {
         tanggal: '2026-06-11T10:00:00.000Z',
         jenisProdukId: 2,
         quantity: 3,
-        harga_satuan: 10000,
         tipePembayaranId: 3,
       },
     })

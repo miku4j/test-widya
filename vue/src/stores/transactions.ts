@@ -21,7 +21,6 @@ export interface TransactionPayload {
   tanggal: string
   jenisProdukId: number
   quantity: number
-  harga_satuan: number
   tipePembayaranId: number
 }
 

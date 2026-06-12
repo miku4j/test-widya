@@ -4,6 +4,7 @@ import { relations } from 'drizzle-orm'
 export const productTypes = pgTable('product_types', {
   id: serial('id').primaryKey(),
   name: text('name').notNull().unique(),
+  hargaSatuan: integer('harga_satuan').notNull().default(0),
   createdAt: timestamp('created_at').defaultNow().notNull(),
 })
 

@@ -3,7 +3,12 @@ import { users, productTypes, paymentTypes } from './schema.js'
 import { eq } from 'drizzle-orm'
 import bcrypt from 'bcryptjs'
 
-const defaultProductTypes = ['Oli', 'Tambal Ban', 'Asuransi']
+const defaultProductTypes = [
+  { name: 'Oli', hargaSatuan: 20000 },
+  { name: 'Tambal Ban', hargaSatuan: 10000 },
+  { name: 'Asuransi', hargaSatuan: 15000 },
+]
+
 const defaultPaymentTypes = ['Gopay', 'E-money', 'Shopee', 'Cash']
 
 export async function seed() {
@@ -13,10 +18,12 @@ export async function seed() {
     await db.insert(users).values({ username: 'admin', password: hashed })
   }
 
-  for (const name of defaultProductTypes) {
-    const exists = await db.select().from(productTypes).where(eq(productTypes.name, name)).limit(1)
+  for (const pt of defaultProductTypes) {
+    const exists = await db.select().from(productTypes).where(eq(productTypes.name, pt.name)).limit(1)
     if (exists.length === 0) {
-      await db.insert(productTypes).values({ name })
+      await db.insert(productTypes).values(pt)
+    } else if (exists[0].hargaSatuan === 0) {
+      await db.update(productTypes).set({ hargaSatuan: pt.hargaSatuan }).where(eq(productTypes.id, exists[0].id))
     }
   }
 
