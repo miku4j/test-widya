@@ -25,6 +25,8 @@ Nginx strips the `/api/` prefix. Fastify registers routes **without** `/api/`:
 ├── .env.example         # Template: DATABASE_URL, JWT_SECRET
 ├── .gitignore           # Ignores /.env
 ├── AGENTS.md
+├── flake.nix            # Nix devshell (Node.js 26)
+├── flake.lock           # Nix input lock
 ├── docker-compose.yml   # nginx + api + vue + postgres
 ├── postgres/init.sql    # Creates app_test DB on first startup
 ├── nginx/nginx.conf     # Reverse proxy config
@@ -173,6 +175,14 @@ Both POST and PUT `/transactions` use a shared Zod schema (`shared/src/schemas/t
 - **Auth guard**: `router.beforeEach` redirects unauthenticated users to `/login`, and redirects logged-in users away from `/login` to `/`.
 - **Dark mode**: Enabled by default via `.dark` class on `<html>`. Toggle button in AppLayout toolbar. Persisted in localStorage.
 - **Tag colors**: Jenis Produk and Pembayaran columns use colored Tag components. Colors are hsla-based, cycled from an 8-color palette mapped per option label.
+
+## Nix Devshell
+
+A `flake.nix` at the project root provides a devshell with Node.js 26:
+
+```bash
+nix develop
+```
 
 ## Docker Compose
 

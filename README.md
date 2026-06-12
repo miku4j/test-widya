@@ -149,7 +149,7 @@ All endpoints except `/auth/login` require `Authorization: Bearer <token>`.
 
 ### Prerequisites
 
-- Docker & Docker Compose (or Node.js 26+ for local dev)
+- Docker & Docker Compose (or Node.js 26+ for local dev; use `nix develop` for Node.js 26)
 - PostgreSQL 17 (for tests)
 
 ### Commands
