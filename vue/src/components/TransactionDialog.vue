@@ -111,7 +111,7 @@ function submit() {
     <div class="flex flex-col gap-4">
       <div class="flex flex-col gap-1">
         <label class="text-sm font-medium">Tanggal</label>
-        <DatePicker v-model="tanggal" showIcon fluid :invalid="!!errors.tanggal" />
+        <DatePicker v-model="tanggal" showIcon showTime hourFormat="24" fluid :invalid="!!errors.tanggal" />
         <small v-if="errors.tanggal" class="text-red-500">{{ errors.tanggal }}</small>
       </div>
 

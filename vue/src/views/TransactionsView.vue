@@ -127,11 +127,10 @@ function formatCurrency(value: number) {
 }
 
 function formatDate(value: string) {
-  return new Date(value).toLocaleDateString('id-ID', {
-    year: 'numeric',
-    month: 'long',
-    day: 'numeric',
-  })
+  const d = new Date(value)
+  const date = d.toLocaleDateString('id-ID', { year: 'numeric', month: 'short', day: 'numeric' })
+  const time = d.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })
+  return `${date}, ${time}`
 }
 </script>
 
