@@ -1,161 +1,55 @@
 # Transaksi App
 
-Aplikasi manajemen transaksi dengan backend Fastify + PostgreSQL dan frontend Vue.
+Fastify + Drizzle + PostgreSQL backend, Vue 3 + PrimeVue + Tailwind frontend, Nginx proxy, all in Docker Compose.
 
-## Requirements
-
-- **Docker** & **Docker Compose** (untuk menjalankan PostgreSQL dan aplikasi secara containerized)
-- **Node.js** >= 22 (jika ingin menjalankan tanpa Docker)
-- **npm** (package manager)
-
-## Cara Installasi
+## Quick Start
 
 ```bash
-# Clone repo
-git clone <repo-url>
-cd transaksi-app
-
-# Install dependencies backend
-cd api
-npm install
-
-# Install dependencies frontend
-cd ../vue
-npm install
+cd shared && npm install
+cd ../api && npm install
+cd ../vue && npm install
+cd .. && docker compose up -d
+# → http://localhost:8080
 ```
 
-## Cara Menjalankan Aplikasi
+Login: `admin` / `admin`. Seed includes 3 products, 4 payment types, 30 random transactions.
 
-### Dengan Docker Compose (recommended)
+## API
 
-```bash
-# Start semua services
-docker compose up -d
-
-# Services:
-# - Nginx: http://localhost:8080
-# - Fastify API: http://localhost:3000
-# - Vue Frontend: http://localhost:5173
-# - PostgreSQL: localhost:5432
-```
-
-### Tanpa Docker (development)
-
-**1. Start PostgreSQL** (pastikan PostgreSQL running di `localhost:5432`)
-
-```bash
-# Buat database
-createdb app
-createdb app_test
-```
-
-**2. Set environment variables**
-```bash
-export DATABASE_URL=postgres://user:pass@localhost:5432/app
-export JWT_SECRET=dev-secret
-```
-
-**3. Push schema & seed data**
-```bash
-cd api
-npm run db:push
-```
-
-**4. Start backend**
-```bash
-cd api
-npm run dev
-```
-
-**5. Start frontend (terpisah)**
-```bash
-cd vue
-npm run dev
-```
-
-## Seed User
-
-Default user untuk login:
-
-| Username | Password |
-|----------|----------|
-| `admin`  | `admin`  |
-
-## API Endpoints
-
-Semua endpoint kecuali `/api/auth/login` memerlukan Bearer token.
-
-### Auth
-
-| Method | Endpoint | Deskripsi |
-|--------|----------|-----------|
-| POST | `/api/auth/login` | Login,返回 `{ token }` |
-
-### Transaksi
-
-| Method | Endpoint | Deskripsi |
-|--------|----------|-----------|
-| GET | `/api/transactions?startDate=&endDate=` | List transaksi (dengan filter tanggal opsional) |
-| POST | `/api/transactions` | Tambah transaksi baru |
-| PUT | `/api/transactions/:id` | Edit transaksi |
-| DELETE | `/api/transactions/:id` | Hapus transaksi |
-
-### Format Request Body (POST/PUT)
+| Method | Endpoint | Auth |
+|--------|----------|------|
+| POST | `/api/auth/login` | No |
+| GET | `/api/transactions?startDate=&endDate=` | Yes |
+| POST/PUT | `/api/transactions` | Yes |
+| DELETE | `/api/transactions/:id` | Yes |
+| GET | `/api/options` | Yes |
 
 ```json
-{
-  "tanggal": "2026-06-11T10:00:00.000Z",
-  "jenis_produk": "Oli",
-  "quantity": 2,
-  "harga_satuan": 20000,
-  "tipe_pembayaran": "Gopay"
-}
+// POST/PUT /api/transactions
+{ "tanggal": "2026-06-11T10:00:00.000Z", "jenisProdukId": 1, "quantity": 2, "tipePembayaranId": 1 }
+
+// Response on validation error (400)
+{ "errors": [{ "field": "tanggal", "message": "Tanggal wajib diisi" }] }
 ```
 
-### Jenis Produk & Harga
-
-| Produk      | Harga |
-|-------------|-------|
-| Oli         | 20000 |
-| Tambal Ban  | 10000 |
-| Asuransi    | 15000 |
-
-### Tipe Pembayaran
-
-- Gopay
-- E-money
-- Shopee
-- Cash
-
-## Cara Menjalankan Automated Test
+## Run Tests
 
 ```bash
-# Pastikan PostgreSQL running dengan database 'app_test'
-docker compose up -d postgres
-
-# Jalankan tests
-cd api
-npm test
+docker compose up -d postgres && cd api && npm test
 ```
 
-Output:
-```
-✓ test/api.test.ts (8 tests)
-  ✓ Auth > should login with valid credentials
-  ✓ Auth > should reject invalid credentials
-  ✓ Transactions > should reject unauthenticated request
-  ✓ Transactions > should create a transaction
-  ✓ Transactions > should list transactions
-  ✓ Transactions > should filter transactions by date
-  ✓ Transactions > should update a transaction
-  ✓ Transactions > should delete a transaction
-```
+## Products & Prices
 
-## Informasi Aplikasi
+| Produk | Harga |
+|--------|-------|
+| Oli | 20000 |
+| Tambal Ban | 10000 |
+| Asuransi | 15000 |
 
-- **Backend**: Fastify 5 + TypeScript + Drizzle ORM + PostgreSQL
-- **Auth**: JWT Bearer token via @fastify/jwt
-- **Kode transaksi**: Auto-generate format `T-{random8char}`
-- **Total harga**: Dihitung server-side (`quantity * harga_satuan`)
-- **Database**: PostgreSQL 17 via Docker
-- **ORM**: Drizzle ORM dengan auto-push schema
+Payments: Gopay, E-money, Shopee, Cash.
+
+## Stack
+
+- Backend: Fastify 5, Drizzle ORM, PostgreSQL 17, JWT auth, Zod validation
+- Frontend: Vue 3, Vite, PrimeVue (Aura), Tailwind CSS, Pinia, dark mode + responsive
+- Infra: Nginx reverse proxy, Docker Compose with hot-reload bind mounts

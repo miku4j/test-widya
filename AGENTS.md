@@ -28,6 +28,11 @@ Nginx strips the `/api/` prefix. Fastify registers routes **without** `/api/`:
 ├── docker-compose.yml   # nginx + api + vue + postgres
 ├── postgres/init.sql    # Creates app_test DB on first startup
 ├── nginx/nginx.conf     # Reverse proxy config
+├── shared/              # Shared Zod schemas used by both api & vue
+│   ├── package.json     # @app/shared, dep: zod
+│   ├── tsconfig.json
+│   └── src/schemas/
+│       └── transaction.ts  # TransactionSchema (z.object) + TransactionInput type
 ├── api/                 # Fastify backend
 │   ├── Dockerfile       # CMD: drizzle-kit push && npm run dev
 │   ├── package.json     # type: module, scripts (dev/start/test/lint/format/generate:secret)
@@ -70,6 +75,8 @@ Nginx strips the `/api/` prefix. Fastify registers routes **without** `/api/`:
         │   └── transactions.ts     # Pinia store: fetch/create/update/remove
         ├── services/
         │   └── api.ts              # Axios instance, baseURL: /api, JWT interceptor
+        ├── composables/
+        │   └── useDarkMode.ts      # Dark mode toggle with localStorage
         └── router/
             └── index.ts            # Routes: /login (public), / (protected), nav guard
 ```
@@ -145,20 +152,36 @@ All except `/auth/login` require `Authorization: Bearer <token>`.
 |---|---|---|---|
 | GET | `/api/options` | `/options` | List product types & payment types |
 
+## Validation
+
+Both POST and PUT `/transactions` use a shared Zod schema (`shared/src/schemas/transaction.ts`). Invalid requests return `400` with:
+
+```json
+{
+  "errors": [
+    { "field": "tanggal", "message": "Tanggal wajib diisi" },
+    { "field": "jenisProdukId", "message": "Pilih jenis produk" }
+  ]
+}
+```
+
 ## Frontend Components & Flow
 
 - **LoginView**: Card layout with `InputText` + `Password`. Calls `authStore.login()`. On success → redirect to `/`.
 - **TransactionsView**: PrimeVue `DataTable` with sort/paginator. Date filter row with two `DatePicker`s. Actions: Tambah (opens dialog), Edit (pencil icon), Delete (trash icon with ConfirmDialog).
 - **TransactionDialog**: Modal form for create/edit. Fields: tanggal (DatePicker), jenis_produk (Select), quantity/harga_satuan (InputNumber), total_harga (disabled, auto-computed), tipe_pembayaran (Select).
+- **TransactionDialog**: Modal form for create/edit. Fields: tanggal (DatePicker with time), jenis_produk (Select), quantity/harga_satuan (InputNumber), total_harga (disabled, auto-computed), tipe_pembayaran (Select). Validated with Zod before submit, inline error messages per field.
 - **Auth guard**: `router.beforeEach` redirects unauthenticated users to `/login`, and redirects logged-in users away from `/login` to `/`.
+- **Dark mode**: Enabled by default via `.dark` class on `<html>`. Toggle button in AppLayout toolbar. Persisted in localStorage.
+- **Tag colors**: Jenis Produk and Pembayaran columns use colored Tag components. Colors are hsla-based, cycled from an 8-color palette mapped per option label.
 
 ## Docker Compose
 
 ```yaml
 services:
   nginx:     nginx:alpine       :8080 (mount ./nginx/nginx.conf)
-  api:       build: ./api       :3000 (mount ./api:/app, env_file ./.env)
-  vue:       build: ./vue       :5173 (mount ./vue:/app)
+  api:       build: ./api       :3000 (mount ./api:/app + ./shared:/shared, env_file ./.env)
+  vue:       build: ./vue       :5173 (mount ./vue:/app + ./shared:/shared)
   postgres:  postgres:17-alpine :5432 (volume pgdata, init.sql, healthcheck)
 ```
 
@@ -185,6 +208,11 @@ npm run build-only       # vite build
 npm run type-check       # vue-tsc --build
 npm run lint             # oxlint + eslint
 npm run format           # prettier --write src/
+```
+
+### Shared schema (from shared/)
+```bash
+npm install              # installs zod dependency
 ```
 
 ## Running
@@ -217,8 +245,17 @@ Both `api` and `vue` services use bind mounts (`./api:/app`, `./vue:/app`) that 
 
 **Fix**: Keep the Dockerfile base image matching the host's Node.js major version. The host runs Node 26, so images use `node:26-bookworm` (glibc, matching Arch Linux). If you upgrade host Node, update Dockerfiles accordingly.
 
-### 4. Nginx `/api/` prefix stripping
+### 4. `@app/shared` symlink in Docker
+Both services bind-mount `./shared:/shared` so the npm `file:` symlink (`node_modules/@app/shared -> ../../../shared`) resolves inside containers. If the container can't find `@app/shared`, ensure the mount is present in `docker-compose.yml`.
+
+### 5. Vitest resolve alias for `@app/shared`
+Tests use `app.inject()` directly. The vitest config (`vitest.config.ts`) has a `resolve.alias` mapping `@app/shared → ../shared/src` so Vite resolves the package correctly during tests.
+
+### 6. Vite resolve alias for `@app/shared`
+The Vue `vite.config.ts` also has the same `resolve.alias` for `@app/shared → ../shared/src`, so Vite resolves the shared module during dev and build.
+
+### 7. Nginx `/api/` prefix stripping
 `proxy_pass http://api:3000/;` (with trailing slash) strips the matched prefix. Expect Fastify to receive `/auth` not `/api/auth`. If you add `proxy_pass` without a trailing slash, nginx may still strip — test empirically.
 
-### 5. .env file location
+### 8. .env file location
 The root `.env` is used by Docker Compose (`env_file: ./.env`). Tests use `DATABASE_URL` hardcoded in `vitest.config.ts`. Generate a secret with `npm run generate:secret` in `api/`.
