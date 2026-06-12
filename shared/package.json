@@ -1,0 +1,7 @@
+{
+  "name": "@app/shared",
+  "type": "module",
+  "dependencies": {
+    "zod": "^3.24.4"
+  }
+}

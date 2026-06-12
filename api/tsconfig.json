@@ -7,7 +7,10 @@
     "skipLibCheck": true,
     "esModuleInterop": true,
     "outDir": "dist",
-    "resolveJsonModule": true
+    "resolveJsonModule": true,
+    "paths": {
+      "@app/shared/*": ["../shared/src/*"]
+    }
   },
   "include": ["src/**/*.ts", "drizzle.config.ts", "test/**/*.ts"]
 }

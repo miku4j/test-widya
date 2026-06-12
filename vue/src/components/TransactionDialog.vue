@@ -6,6 +6,7 @@ import Select from 'primevue/select'
 import DatePicker from 'primevue/datepicker'
 import Button from 'primevue/button'
 import { useOptionsStore } from '@/stores/options'
+import { TransactionSchema } from '@app/shared/schemas/transaction'
 import type { Transaction, TransactionPayload } from '@/stores/transactions'
 
 const optionsStore = useOptionsStore()
@@ -27,6 +28,7 @@ const hargaSatuan = ref<number>(0)
 const tipePembayaranId = ref<number>(0)
 
 const totalHarga = ref(0)
+const errors = ref<Record<string, string>>({})
 
 function calculateTotal() {
   totalHarga.value = (quantity.value || 0) * (hargaSatuan.value || 0)
@@ -46,6 +48,7 @@ function reset() {
   hargaSatuan.value = 0
   tipePembayaranId.value = 0
   totalHarga.value = 0
+  errors.value = {}
 }
 
 watch(
@@ -67,7 +70,26 @@ watch(
   },
 )
 
+function validate() {
+  errors.value = {}
+  const result = TransactionSchema.safeParse({
+    tanggal: tanggal.value,
+    jenisProdukId: jenisProdukId.value,
+    quantity: quantity.value,
+    tipePembayaranId: tipePembayaranId.value,
+  })
+  if (!result.success) {
+    for (const issue of result.error.issues) {
+      const key = issue.path[0] as string
+      if (!errors.value[key]) errors.value[key] = issue.message
+    }
+    return false
+  }
+  return true
+}
+
 function submit() {
+  if (!validate()) return
   emit('save', {
     tanggal: tanggal.value.toISOString(),
     jenisProdukId: jenisProdukId.value,
@@ -89,7 +111,8 @@ function submit() {
     <div class="flex flex-col gap-4">
       <div class="flex flex-col gap-1">
         <label class="text-sm font-medium">Tanggal</label>
-        <DatePicker v-model="tanggal" showIcon fluid />
+        <DatePicker v-model="tanggal" showIcon fluid :invalid="!!errors.tanggal" />
+        <small v-if="errors.tanggal" class="text-red-500">{{ errors.tanggal }}</small>
       </div>
 
       <div class="flex flex-col gap-1">
@@ -101,12 +124,15 @@ function submit() {
           option-value="value"
           placeholder="Pilih jenis produk"
           fluid
+          :invalid="!!errors.jenisProdukId"
         />
+        <small v-if="errors.jenisProdukId" class="text-red-500">{{ errors.jenisProdukId }}</small>
       </div>
 
       <div class="flex flex-col gap-1">
         <label class="text-sm font-medium">Quantity</label>
-        <InputNumber v-model="quantity" :min="0" fluid @input="calculateTotal" />
+        <InputNumber v-model="quantity" :min="0" fluid :invalid="!!errors.quantity" @input="calculateTotal" />
+        <small v-if="errors.quantity" class="text-red-500">{{ errors.quantity }}</small>
       </div>
 
       <div class="flex flex-col gap-1">
@@ -128,17 +154,15 @@ function submit() {
           option-value="value"
           placeholder="Pilih tipe pembayaran"
           fluid
+          :invalid="!!errors.tipePembayaranId"
         />
+        <small v-if="errors.tipePembayaranId" class="text-red-500">{{ errors.tipePembayaranId }}</small>
       </div>
     </div>
 
     <template #footer>
       <Button label="Batal" severity="secondary" @click="$emit('close')" />
-      <Button
-        label="Simpan"
-        :disabled="!jenisProdukId || !tipePembayaranId || quantity <= 0 || hargaSatuan <= 0"
-        @click="submit"
-      />
+      <Button label="Simpan" @click="submit" />
     </template>
   </Dialog>
 </template>

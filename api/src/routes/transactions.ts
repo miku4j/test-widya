@@ -3,13 +3,7 @@ import { db } from '../db/connection.js'
 import { transactions, productTypes } from '../db/schema.js'
 import { eq, and, gte, lte, desc } from 'drizzle-orm'
 import crypto from 'node:crypto'
-
-interface TransactionBody {
-  tanggal: string
-  jenisProdukId: number
-  quantity: number
-  tipePembayaranId: number
-}
+import { TransactionSchema } from '@app/shared/schemas/transaction.js'
 
 async function getHargaSatuan(jenisProdukId: number) {
   const [product] = await db
@@ -63,11 +57,23 @@ export async function transactionRoutes(app: FastifyInstance) {
   })
 
   app.post('/', async (request, reply) => {
-    const body = request.body as TransactionBody
+    const result = TransactionSchema.safeParse(request.body)
+    if (!result.success) {
+      return reply.status(400).send({
+        errors: result.error.issues.map((i) => ({
+          field: i.path.join('.'),
+          message: i.message,
+        })),
+      })
+    }
+
+    const body = result.data
     const quantity = Number(body.quantity)
     const hargaSatuan = await getHargaSatuan(body.jenisProdukId)
     if (hargaSatuan === null) {
-      return reply.status(400).send({ error: 'Invalid product type' })
+      return reply
+        .status(400)
+        .send({ errors: [{ field: 'jenisProdukId', message: 'Invalid product type' }] })
     }
     const totalHarga = quantity * hargaSatuan
     const kode = `T-${crypto.randomUUID().slice(0, 8)}`
@@ -76,7 +82,7 @@ export async function transactionRoutes(app: FastifyInstance) {
       .insert(transactions)
       .values({
         kode,
-        tanggal: new Date(body.tanggal),
+        tanggal: body.tanggal,
         jenisProdukId: body.jenisProdukId,
         quantity,
         hargaSatuan,
@@ -85,24 +91,37 @@ export async function transactionRoutes(app: FastifyInstance) {
       })
       .returning()
 
-    const result = await withJoins(created.id)
-    return reply.status(201).send(result)
+    const tx = await withJoins(created.id)
+    return reply.status(201).send(tx)
   })
 
   app.put('/:id', async (request, reply) => {
     const { id } = request.params as { id: string }
-    const body = request.body as TransactionBody
+
+    const result = TransactionSchema.safeParse(request.body)
+    if (!result.success) {
+      return reply.status(400).send({
+        errors: result.error.issues.map((i) => ({
+          field: i.path.join('.'),
+          message: i.message,
+        })),
+      })
+    }
+
+    const body = result.data
     const quantity = Number(body.quantity)
     const hargaSatuan = await getHargaSatuan(body.jenisProdukId)
     if (hargaSatuan === null) {
-      return reply.status(400).send({ error: 'Invalid product type' })
+      return reply
+        .status(400)
+        .send({ errors: [{ field: 'jenisProdukId', message: 'Invalid product type' }] })
     }
     const totalHarga = quantity * hargaSatuan
 
     await db
       .update(transactions)
       .set({
-        tanggal: new Date(body.tanggal),
+        tanggal: body.tanggal,
         jenisProdukId: body.jenisProdukId,
         quantity,
         hargaSatuan,
@@ -112,11 +131,11 @@ export async function transactionRoutes(app: FastifyInstance) {
       })
       .where(eq(transactions.id, Number(id)))
 
-    const result = await withJoins(Number(id))
-    if (!result) {
+    const tx = await withJoins(Number(id))
+    if (!tx) {
       return reply.status(404).send({ error: 'Transaction not found' })
     }
-    return result
+    return tx
   })
 
   app.delete('/:id', async (request, reply) => {

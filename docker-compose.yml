@@ -16,6 +16,7 @@ services:
       - "3000:3000"
     volumes:
       - ./api:/app
+      - ./shared:/shared
     env_file: ./.env
     environment:
       - NODE_ENV=development
@@ -30,6 +31,7 @@ services:
       - "5173:5173"
     volumes:
       - ./vue:/app
+      - ./shared:/shared
     environment:
       - NODE_ENV=development
 
