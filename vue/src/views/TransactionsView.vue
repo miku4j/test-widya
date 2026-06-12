@@ -1,0 +1,180 @@
+<script setup lang="ts">
+import { ref, onMounted } from 'vue'
+import DataTable from 'primevue/datatable'
+import Column from 'primevue/column'
+import Button from 'primevue/button'
+import DatePicker from 'primevue/datepicker'
+import Tag from 'primevue/tag'
+import ConfirmDialog from 'primevue/confirmdialog'
+import { useConfirm } from 'primevue/useconfirm'
+import { useToast } from 'primevue/usetoast'
+import Toast from 'primevue/toast'
+import { useTransactionsStore } from '@/stores/transactions'
+import TransactionDialog from '@/components/TransactionDialog.vue'
+import type { Transaction, TransactionPayload } from '@/stores/transactions'
+
+const store = useTransactionsStore()
+const confirm = useConfirm()
+const toast = useToast()
+
+const startDate = ref<Date>()
+const endDate = ref<Date>()
+const showDialog = ref(false)
+const editingTransaction = ref<Transaction | null>(null)
+
+onMounted(() => load())
+
+async function load() {
+  const params: { startDate?: string; endDate?: string } = {}
+  if (startDate.value) params.startDate = startDate.value.toISOString()
+  if (endDate.value) params.endDate = endDate.value.toISOString()
+  await store.fetch(params)
+}
+
+function openCreate() {
+  editingTransaction.value = null
+  showDialog.value = true
+}
+
+function openEdit(tx: Transaction) {
+  editingTransaction.value = tx
+  showDialog.value = true
+}
+
+async function handleSave(payload: TransactionPayload) {
+  try {
+    if (editingTransaction.value) {
+      await store.update(editingTransaction.value.id, payload)
+      toast.add({ severity: 'success', summary: 'Berhasil', detail: 'Transaksi diperbarui', life: 3000 })
+    } else {
+      await store.create(payload)
+      toast.add({ severity: 'success', summary: 'Berhasil', detail: 'Transaksi dibuat', life: 3000 })
+    }
+    showDialog.value = false
+  } catch {
+    toast.add({ severity: 'error', summary: 'Gagal', detail: 'Terjadi kesalahan', life: 3000 })
+  }
+}
+
+function confirmDelete(tx: Transaction) {
+  confirm.require({
+    message: `Hapus transaksi ${tx.kode}?`,
+    header: 'Konfirmasi Hapus',
+    icon: 'pi pi-exclamation-triangle',
+    rejectLabel: 'Batal',
+    acceptLabel: 'Hapus',
+    acceptClass: 'p-button-danger',
+    accept: async () => {
+      try {
+        await store.remove(tx.id)
+        toast.add({ severity: 'success', summary: 'Berhasil', detail: 'Transaksi dihapus', life: 3000 })
+      } catch {
+        toast.add({ severity: 'error', summary: 'Gagal', detail: 'Terjadi kesalahan', life: 3000 })
+      }
+    },
+  })
+}
+
+function formatCurrency(value: number) {
+  return new Intl.NumberFormat('id-ID').format(value)
+}
+
+function formatDate(value: string) {
+  return new Date(value).toLocaleDateString('id-ID', {
+    year: 'numeric',
+    month: 'long',
+    day: 'numeric',
+  })
+}
+</script>
+
+<template>
+  <Toast />
+  <ConfirmDialog />
+
+  <div class="flex flex-col gap-4">
+    <div class="flex items-center justify-between">
+      <h1 class="text-2xl font-bold text-gray-800">Transaksi</h1>
+      <Button label="Tambah Transaksi" icon="pi pi-plus" @click="openCreate" />
+    </div>
+
+    <div class="flex items-center gap-3 flex-wrap">
+      <DatePicker
+        v-model="startDate"
+        placeholder="Dari tanggal"
+        showIcon
+        :maxDate="endDate"
+      />
+      <DatePicker
+        v-model="endDate"
+        placeholder="Sampai tanggal"
+        showIcon
+        :minDate="startDate"
+      />
+      <Button label="Filter" severity="secondary" @click="load" />
+      <Button
+        label="Reset"
+        severity="secondary"
+        text
+        @click="
+          () => {
+            startDate = undefined
+            endDate = undefined
+            load()
+          }
+        "
+      />
+    </div>
+
+    <DataTable
+      :value="store.items"
+      :loading="store.loading"
+      stripedRows
+      paginator
+      :rows="10"
+      :rowsPerPageOptions="[5, 10, 25, 50]"
+      sortField="tanggal"
+      :sortOrder="-1"
+      class="shadow-sm rounded-lg"
+    >
+      <Column field="kode" header="Kode" sortable style="min-width: 140px" />
+      <Column header="Tanggal" sortable style="min-width: 160px">
+        <template #body="{ data }">
+          {{ formatDate(data.tanggal) }}
+        </template>
+      </Column>
+      <Column field="jenis_produk" header="Jenis Produk" sortable style="min-width: 140px">
+        <template #body="{ data }">
+          <Tag :value="data.jenis_produk" />
+        </template>
+      </Column>
+      <Column field="quantity" header="Quantity" sortable style="width: 100px" />
+      <Column field="harga_satuan" header="Harga Satuan" sortable style="min-width: 130px">
+        <template #body="{ data }">
+          Rp {{ formatCurrency(data.harga_satuan) }}
+        </template>
+      </Column>
+      <Column field="total_harga" header="Total Harga" sortable style="min-width: 130px">
+        <template #body="{ data }">
+          Rp {{ formatCurrency(data.total_harga) }}
+        </template>
+      </Column>
+      <Column field="tipe_pembayaran" header="Pembayaran" sortable style="min-width: 120px" />
+      <Column header="Aksi" style="width: 120px">
+        <template #body="{ data }">
+          <div class="flex gap-1">
+            <Button icon="pi pi-pencil" severity="info" text rounded size="small" @click="openEdit(data)" />
+            <Button icon="pi pi-trash" severity="danger" text rounded size="small" @click="confirmDelete(data)" />
+          </div>
+        </template>
+      </Column>
+    </DataTable>
+  </div>
+
+  <TransactionDialog
+    :visible="showDialog"
+    :transaction="editingTransaction"
+    @close="showDialog = false"
+    @save="handleSave"
+  />
+</template>
