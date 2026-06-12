@@ -102,10 +102,10 @@ describe('Transactions', () => {
       headers: { authorization: `Bearer ${token}` },
       payload: {
         tanggal: '2026-06-11T10:00:00.000Z',
-        jenis_produk: 'Oli',
+        jenisProdukId: 1,
         quantity: 2,
         harga_satuan: 20000,
-        tipe_pembayaran: 'Gopay',
+        tipePembayaranId: 1,
       },
     })
     expect(res.statusCode).toBe(201)
@@ -113,6 +113,8 @@ describe('Transactions', () => {
     expect(body).toHaveProperty('id')
     expect(body.kode).toMatch(/^T-/)
     expect(body.totalHarga).toBe(40000)
+    expect(body.jenisProduk).toBe('Oli')
+    expect(body.tipePembayaran).toBe('Gopay')
     transactionId = body.id
   })
 
@@ -124,6 +126,8 @@ describe('Transactions', () => {
     })
     expect(res.statusCode).toBe(200)
     expect(res.json().total).toBeGreaterThanOrEqual(1)
+    expect(res.json().data[0]).toHaveProperty('jenisProdukId')
+    expect(res.json().data[0]).toHaveProperty('jenisProduk')
   })
 
   it('should filter transactions by date', async () => {
@@ -143,14 +147,15 @@ describe('Transactions', () => {
       headers: { authorization: `Bearer ${token}` },
       payload: {
         tanggal: '2026-06-11T10:00:00.000Z',
-        jenis_produk: 'Tambal Ban',
+        jenisProdukId: 2,
         quantity: 3,
         harga_satuan: 10000,
-        tipe_pembayaran: 'Cash',
+        tipePembayaranId: 3,
       },
     })
     expect(res.statusCode).toBe(200)
     expect(res.json().jenisProduk).toBe('Tambal Ban')
+    expect(res.json().tipePembayaran).toBe('Shopee')
     expect(res.json().totalHarga).toBe(30000)
   })
 
