@@ -2,7 +2,7 @@
 
 > **⚠️ Keep this file up to date.** Whenever you add/remove files, change configs, update deps, or modify the architecture, update AGENTS.md. Future sessions rely on it.
 
-Backend (Fastify + Drizzle + PostgreSQL) + Frontend (Vue 3 + Vite) behind Nginx proxy, all in Docker Compose.
+Backend (Fastify + Drizzle + PostgreSQL) + Frontend (Vue 3 + Vite + PrimeVue + Tailwind CSS) behind Nginx proxy, all in Docker Compose.
 
 ## Architecture
 
@@ -46,15 +46,37 @@ Nginx strips the `/api/` prefix. Fastify registers routes **without** `/api/`:
 │   │   │   └── auth.ts       # @fastify/jwt plugin (wrapped in fp())
 │   │   └── routes/
 │   │       ├── auth.ts       # POST /login
-│   │       └── transactions.ts # GET/POST/PUT/DELETE /transactions
+│   │       ├── transactions.ts # GET/POST/PUT/DELETE /transactions
+│   │       └── options.ts    # GET /options (product + payment types)
 │   └── test/
 │       └── api.test.ts  # 8 tests (auth + CRUD)
 └── vue/                 # Vue 3 + Vite frontend
+    ├── Dockerfile       # CMD: vite dev
+    ├── package.json     # primevue, tailwindcss, axios, pinia, vue-router
+    ├── vite.config.ts   # plugins: tailwindcss, vue, devtools
+    └── src/
+        ├── main.ts      # Entry: PrimeVue (Aura theme), Pinia, Router, ToastService
+        ├── App.vue      # Wraps <AppLayout />
+        ├── assets/
+        │   └── main.css # Tailwind + PrimeIcons imports
+        ├── components/
+        │   ├── AppLayout.vue       # Top navbar (title + logout) + <router-view />
+        │   └── TransactionDialog.vue # Create/Edit modal form
+        ├── views/
+        │   ├── LoginView.vue       # Card with username/password, error on failure
+        │   └── TransactionsView.vue # DataTable + date filter + CRUD + confirm delete
+        ├── stores/
+        │   ├── auth.ts             # Pinia store: login/logout, JWT in localStorage
+        │   └── transactions.ts     # Pinia store: fetch/create/update/remove
+        ├── services/
+        │   └── api.ts              # Axios instance, baseURL: /api, JWT interceptor
+        └── router/
+            └── index.ts            # Routes: /login (public), / (protected), nav guard
 ```
 
 ## Database (PostgreSQL 17)
 
-Two tables defined in `schema.ts`. Drizzle ORM returns **camelCase** keys (e.g. `totalHarga`, `jenisProduk`) from `.returning()`.
+Four tables defined in `schema.ts`. Drizzle ORM returns **camelCase** keys (e.g. `totalHarga`, `jenisProduk`) from `.returning()`.
 
 ### users
 | Column | Type | Notes |
@@ -77,6 +99,20 @@ Two tables defined in `schema.ts`. Drizzle ORM returns **camelCase** keys (e.g. 
 | tipe_pembayaran | text | Gopay / E-money / Shopee / Cash |
 | created_at | timestamp | default now() |
 | updated_at | timestamp | default now() |
+
+### product_types
+| Column | Type | Notes |
+|---|---|---|
+| id | serial | PK |
+| name | text | UNIQUE, e.g. "Oli", "Tambal Ban", "Asuransi" |
+| created_at | timestamp | default now() |
+
+### payment_types
+| Column | Type | Notes |
+|---|---|---|
+| id | serial | PK |
+| name | text | UNIQUE, e.g. "Gopay", "E-money", "Shopee", "Cash" |
+| created_at | timestamp | default now() |
 
 ## Seed User
 
@@ -103,22 +139,33 @@ All except `/auth/login` require `Authorization: Bearer <token>`.
 | PUT | `/api/transactions/:id` | `/transactions/:id` | Update |
 | DELETE | `/api/transactions/:id` | `/transactions/:id` | Delete |
 
+### Options
+| Method | Path (via nginx) | Path (direct) | Description |
+|---|---|---|---|
+| GET | `/api/options` | `/options` | List product types & payment types |
+
+## Frontend Components & Flow
+
+- **LoginView**: Card layout with `InputText` + `Password`. Calls `authStore.login()`. On success → redirect to `/`.
+- **TransactionsView**: PrimeVue `DataTable` with sort/paginator. Date filter row with two `DatePicker`s. Actions: Tambah (opens dialog), Edit (pencil icon), Delete (trash icon with ConfirmDialog).
+- **TransactionDialog**: Modal form for create/edit. Fields: tanggal (DatePicker), jenis_produk (Select), quantity/harga_satuan (InputNumber), total_harga (disabled, auto-computed), tipe_pembayaran (Select).
+- **Auth guard**: `router.beforeEach` redirects unauthenticated users to `/login`, and redirects logged-in users away from `/login` to `/`.
+
 ## Docker Compose
 
 ```yaml
 services:
   nginx:     nginx:alpine       :8080 (mount ./nginx/nginx.conf)
   api:       build: ./api       :3000 (mount ./api:/app, env_file ./.env)
-  vue:       build: ./vue       :5173 (mount ./vue:/app, /app/node_modules)
+  vue:       build: ./vue       :5173 (mount ./vue:/app)
   postgres:  postgres:17-alpine :5432 (volume pgdata, init.sql, healthcheck)
 ```
 
-The `api` service has NO anonymous volume for node_modules — it relies on the host's `./api/node_modules` via bind mount. Run `npm install` locally after pulling.
+Both `api` and `vue` services rely on the host's `node_modules` via bind mount (no anonymous or named node_modules volume). Run `npm install` locally after pulling.
 
-The `vue` service still has `- /app/node_modules` anonymous volume (may need same fix if broken).
+## Common Commands
 
-## Common Commands (from api/)
-
+### Backend (from api/)
 ```bash
 npm run dev              # tsx watch src/server.ts (hot reload)
 npm run start            # tsx src/server.ts
@@ -127,6 +174,15 @@ npm run lint             # eslint .
 npm run format           # prettier --write .
 npm run db:push          # drizzle-kit push (sync schema to DB)
 npm run generate:secret  # generate random JWT_SECRET into root .env
+```
+
+### Frontend (from vue/)
+```bash
+npm run dev              # vite (hot reload)
+npm run build-only       # vite build
+npm run type-check       # vue-tsc --build
+npm run lint             # oxlint + eslint
+npm run format           # prettier --write src/
 ```
 
 ## Running
@@ -154,8 +210,10 @@ export const authPlugin = fp(async (app) => { ... })
 ### 2. Drizzle returns camelCase
 Despite `integer('total_harga')` in the DB, `.returning()` returns objects with camelCase JS keys: `{ totalHarga }`. Write tests/consumers accordingly.
 
-### 3. Anonymous Docker volumes start empty
-`- /app/node_modules` creates a fresh empty volume that does NOT inherit from the image. Prefer host bind mounts for node_modules, or initialize explicitly.
+### 3. Native modules & Node.js version mismatch
+Both `api` and `vue` services use bind mounts (`./api:/app`, `./vue:/app`) that expose the **host's** `node_modules` to the container. If the host and container run different Node.js major versions, native binary modules (e.g. `esbuild`, rolldown's binding) may fail with `NODE_MODULE_VERSION` mismatch.
+
+**Fix**: Keep the Dockerfile base image matching the host's Node.js major version. The host runs Node 26, so images use `node:26-bookworm` (glibc, matching Arch Linux). If you upgrade host Node, update Dockerfiles accordingly.
 
 ### 4. Nginx `/api/` prefix stripping
 `proxy_pass http://api:3000/;` (with trailing slash) strips the matched prefix. Expect Fastify to receive `/auth` not `/api/auth`. If you add `proxy_pass` without a trailing slash, nginx may still strip — test empirically.
