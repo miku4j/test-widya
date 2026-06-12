@@ -27,7 +27,7 @@ describe('Auth', () => {
     const res = await app.inject({
       method: 'POST',
       url: '/auth/login',
-      payload: { username: 'admin', password: 'admin' },
+      payload: { email: 'admin@admin.com', password: 'admin' },
     })
     expect(res.statusCode).toBe(200)
     expect(res.json()).toHaveProperty('token')
@@ -37,7 +37,7 @@ describe('Auth', () => {
     const res = await app.inject({
       method: 'POST',
       url: '/auth/login',
-      payload: { username: 'admin', password: 'wrong' },
+      payload: { email: 'admin@admin.com', password: 'wrong' },
     })
     expect(res.statusCode).toBe(401)
   })
@@ -50,7 +50,7 @@ describe('Options', () => {
     const res = await app.inject({
       method: 'POST',
       url: '/auth/login',
-      payload: { username: 'admin', password: 'admin' },
+      payload: { email: 'admin@admin.com', password: 'admin' },
     })
     token = res.json().token
   })
@@ -86,7 +86,7 @@ describe('Transactions', () => {
     const res = await app.inject({
       method: 'POST',
       url: '/auth/login',
-      payload: { username: 'admin', password: 'admin' },
+      payload: { email: 'admin@admin.com', password: 'admin' },
     })
     token = res.json().token
   })

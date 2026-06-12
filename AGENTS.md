@@ -127,9 +127,9 @@ Four tables defined in `schema.ts`. Drizzle ORM returns **camelCase** keys (e.g.
 
 ## Seed User
 
-| Username | Password |
+| Email | Password |
 |----------|----------|
-| admin | admin |
+| admin@admin.com | admin |
 
 Auto-inserted on server start if users table is empty (`seed.ts`).
 
@@ -138,9 +138,9 @@ Auto-inserted on server start if users table is empty (`seed.ts`).
 All except `/auth/login` require `Authorization: Bearer <token>`.
 
 ### Auth
-| Method | Path (via nginx) | Path (direct) |
-|---|---|---|
-| POST | `/api/auth/login` | `/auth/login` |
+| Method | Path (via nginx) | Path (direct) | Description |
+|---|---|---|---|
+| POST | `/api/auth/login` | `/auth/login` | Login with email & password |
 
 ### Transactions
 | Method | Path (via nginx) | Path (direct) | Description |
@@ -170,7 +170,7 @@ Both `POST /auth/login`, `POST /transactions`, and `PUT /transactions` use share
 
 ## Frontend Components & Flow
 
-- **LoginView**: Card layout with `InputText` + `Password`. Validated with Zod before submit, inline error messages per field. Calls `authStore.login()`. On success → redirect to `/`.
+- **LoginView**: Card layout with `InputText` (email) + `Password`. Validated with Zod before submit, inline error messages per field. Calls `authStore.login()`. On success → redirect to `/`.
 - **TransactionsView**: PrimeVue `DataTable` with sort/paginator. Date filter row with two `DatePicker`s. Actions: Tambah (opens dialog), Edit (pencil icon), Delete (trash icon with ConfirmDialog).
 - **TransactionDialog**: Modal form for create/edit. Fields: tanggal (DatePicker with time), jenis_produk (Select), quantity/harga_satuan (InputNumber), total_harga (disabled, auto-computed), tipe_pembayaran (Select). Validated with Zod before submit, inline error messages per field.
 - **Auth guard**: `router.beforeEach` redirects unauthenticated users to `/login`, and redirects logged-in users away from `/login` to `/`.

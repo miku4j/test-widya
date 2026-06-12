@@ -49,7 +49,7 @@ cd api && npm run dev     # → :3000
 cd vue && npm run dev     # → :5173
 ```
 
-**Login:** `admin` / `admin`
+**Login:** `admin@admin.com` / `admin`
 
 The seed includes 3 products (Oli, Tambal Ban, Asuransi), 4 payment types (Gopay, E-money, Shopee, Cash), and 30 random transactions.
 
@@ -61,7 +61,7 @@ All endpoints except `/auth/login` require `Authorization: Bearer <token>`.
 
 | Method | Endpoint | Description |
 |--------|----------|-------------|
-| POST | `/api/auth/login` | Login with username & password |
+| POST | `/api/auth/login` | Login with email & password |
 
 ### Transactions
 
@@ -84,7 +84,7 @@ All endpoints except `/auth/login` require `Authorization: Bearer <token>`.
 
 ```json
 {
-  "username": "admin",
+  "email": "admin@admin.com",
   "password": "admin"
 }
 ```

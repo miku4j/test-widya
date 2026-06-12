@@ -13,10 +13,10 @@ const defaultProductTypes = [
 const defaultPaymentTypes = ['Gopay', 'E-money', 'Shopee', 'Cash']
 
 export async function seed() {
-  const existing = await db.select().from(users).where(eq(users.username, 'admin')).limit(1)
+  const existing = await db.select().from(users).where(eq(users.email, 'admin@admin.com')).limit(1)
   if (existing.length === 0) {
     const hashed = await bcrypt.hash('admin', 10)
-    await db.insert(users).values({ username: 'admin', password: hashed })
+    await db.insert(users).values({ email: 'admin@admin.com', password: hashed })
   }
 
   for (const pt of defaultProductTypes) {

@@ -12,22 +12,22 @@ import { LoginSchema } from '@app/shared/schemas/auth'
 const auth = useAuthStore()
 const router = useRouter()
 
-const username = ref('')
+const email = ref('')
 const password = ref('')
 const error = ref('')
 const loading = ref(false)
-const errors = ref<{ username?: string; password?: string }>({})
+const errors = ref<{ email?: string; password?: string }>({})
 
 async function handleLogin() {
   error.value = ''
   const validation = LoginSchema.safeParse({
-    username: username.value,
+    email: email.value,
     password: password.value,
   })
   if (!validation.success) {
-    const fieldErrors: { username?: string; password?: string } = {}
+    const fieldErrors: { email?: string; password?: string } = {}
     for (const issue of validation.error.issues) {
-      const field = issue.path.join('.') as 'username' | 'password'
+      const field = issue.path.join('.') as 'email' | 'password'
       if (!fieldErrors[field]) fieldErrors[field] = issue.message
     }
     errors.value = fieldErrors
@@ -36,10 +36,10 @@ async function handleLogin() {
   errors.value = {}
   loading.value = true
   try {
-    await auth.login(username.value, password.value)
+    await auth.login(email.value, password.value)
     router.push('/')
   } catch {
-    error.value = 'Username atau password salah'
+    error.value = 'Email atau password salah'
   } finally {
     loading.value = false
   }
@@ -57,9 +57,9 @@ async function handleLogin() {
           <Message v-if="error" severity="error" :closable="false">{{ error }}</Message>
 
           <div class="flex flex-col gap-1">
-            <label class="text-sm font-medium dark:text-gray-300" for="username">Username</label>
-            <InputText id="username" v-model="username" placeholder="admin" fluid :invalid="!!errors.username" />
-            <small v-if="errors.username" class="text-red-500">{{ errors.username }}</small>
+            <label class="text-sm font-medium dark:text-gray-300" for="email">Email</label>
+            <InputText id="email" v-model="email" placeholder="admin@admin.com" fluid :invalid="!!errors.email" />
+            <small v-if="errors.email" class="text-red-500">{{ errors.email }}</small>
           </div>
 
           <div class="flex flex-col gap-1">
