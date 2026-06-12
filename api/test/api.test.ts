@@ -43,6 +43,40 @@ describe('Auth', () => {
   })
 })
 
+describe('Options', () => {
+  let token: string
+
+  beforeAll(async () => {
+    const res = await app.inject({
+      method: 'POST',
+      url: '/auth/login',
+      payload: { username: 'admin', password: 'admin' },
+    })
+    token = res.json().token
+  })
+
+  it('should reject unauthenticated request', async () => {
+    const res = await app.inject({ method: 'GET', url: '/options' })
+    expect(res.statusCode).toBe(401)
+  })
+
+  it('should return product and payment options', async () => {
+    const res = await app.inject({
+      method: 'GET',
+      url: '/options',
+      headers: { authorization: `Bearer ${token}` },
+    })
+    expect(res.statusCode).toBe(200)
+    const body = res.json()
+    expect(body).toHaveProperty('jenisProduk')
+    expect(body).toHaveProperty('tipePembayaran')
+    expect(body.jenisProduk.length).toBeGreaterThanOrEqual(3)
+    expect(body.tipePembayaran.length).toBeGreaterThanOrEqual(4)
+    expect(body.jenisProduk[0]).toHaveProperty('label')
+    expect(body.jenisProduk[0]).toHaveProperty('value')
+  })
+})
+
 describe('Transactions', () => {
   let token: string
   let transactionId: number
