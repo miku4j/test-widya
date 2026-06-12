@@ -20,8 +20,8 @@ const confirm = useConfirm()
 const toast = useToast()
 
 const tagColors = [
-  '#3B82F6', '#10B981', '#F59E0B', '#EF4444',
-  '#8B5CF6', '#EC4899', '#06B6D4', '#F97316',
+  '#93C5FD', '#86EFAC', '#FDE047', '#FCA5A5',
+  '#C4B5FD', '#F9A8D4', '#67E8F9', '#FDBA74',
 ]
 
 const productColorMap = computed(() => {
@@ -163,7 +163,7 @@ function formatDate(value: string) {
       </Column>
       <Column field="jenisProduk" header="Jenis Produk" sortable style="min-width: 140px">
         <template #body="{ data }">
-          <Tag :value="data.jenisProduk" :style="{ backgroundColor: productColorMap[data.jenisProduk] }" />
+          <Tag class="font-normal! text-inherit!" :value="data.jenisProduk" :style="{ backgroundColor: productColorMap[data.jenisProduk] }" />
         </template>
       </Column>
       <Column field="quantity" header="Quantity" sortable style="width: 100px" />
