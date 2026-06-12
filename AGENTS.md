@@ -92,11 +92,11 @@ Four tables defined in `schema.ts`. Drizzle ORM returns **camelCase** keys (e.g.
 | id | serial | PK |
 | kode | text | UNIQUE, format T-{8randomHex} |
 | tanggal | timestamp | |
-| jenis_produk | text | Oli / Tambal Ban / Asuransi |
+| jenis_produk_id | integer | FK → product_types.id |
 | quantity | integer | |
 | harga_satuan | integer | |
 | total_harga | integer | computed server-side: quantity × harga_satuan |
-| tipe_pembayaran | text | Gopay / E-money / Shopee / Cash |
+| tipe_pembayaran_id | integer | FK → payment_types.id |
 | created_at | timestamp | default now() |
 | updated_at | timestamp | default now() |
 
