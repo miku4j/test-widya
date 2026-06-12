@@ -111,22 +111,12 @@ function submit() {
 
       <div class="flex flex-col gap-1">
         <label class="text-sm font-medium">Harga Satuan</label>
-        <InputNumber
-          :modelValue="hargaSatuan"
-          :min="0"
-          disabled
-          fluid
-        />
+        <InputNumber :modelValue="hargaSatuan" :min="0" disabled fluid />
       </div>
 
       <div class="flex flex-col gap-1">
         <label class="text-sm font-medium">Total Harga</label>
-        <InputNumber
-          :modelValue="totalHarga"
-          :min="0"
-          disabled
-          fluid
-        />
+        <InputNumber :modelValue="totalHarga" :min="0" disabled fluid />
       </div>
 
       <div class="flex flex-col gap-1">

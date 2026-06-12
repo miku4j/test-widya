@@ -20,8 +20,14 @@ const confirm = useConfirm()
 const toast = useToast()
 
 const tagColors = [
-  '#93C5FD', '#86EFAC', '#FDE047', '#FCA5A5',
-  '#C4B5FD', '#F9A8D4', '#67E8F9', '#FDBA74',
+  '#93C5FD',
+  '#86EFAC',
+  '#FDE047',
+  '#FCA5A5',
+  '#C4B5FD',
+  '#F9A8D4',
+  '#67E8F9',
+  '#FDBA74',
 ]
 
 const productColorMap = computed(() => {
@@ -63,10 +69,20 @@ async function handleSave(payload: TransactionPayload) {
   try {
     if (editingTransaction.value) {
       await store.update(editingTransaction.value.id, payload)
-      toast.add({ severity: 'success', summary: 'Berhasil', detail: 'Transaksi diperbarui', life: 3000 })
+      toast.add({
+        severity: 'success',
+        summary: 'Berhasil',
+        detail: 'Transaksi diperbarui',
+        life: 3000,
+      })
     } else {
       await store.create(payload)
-      toast.add({ severity: 'success', summary: 'Berhasil', detail: 'Transaksi dibuat', life: 3000 })
+      toast.add({
+        severity: 'success',
+        summary: 'Berhasil',
+        detail: 'Transaksi dibuat',
+        life: 3000,
+      })
     }
     showDialog.value = false
   } catch {
@@ -85,7 +101,12 @@ function confirmDelete(tx: Transaction) {
     accept: async () => {
       try {
         await store.remove(tx.id)
-        toast.add({ severity: 'success', summary: 'Berhasil', detail: 'Transaksi dihapus', life: 3000 })
+        toast.add({
+          severity: 'success',
+          summary: 'Berhasil',
+          detail: 'Transaksi dihapus',
+          life: 3000,
+        })
       } catch {
         toast.add({ severity: 'error', summary: 'Gagal', detail: 'Terjadi kesalahan', life: 3000 })
       }
@@ -117,18 +138,8 @@ function formatDate(value: string) {
     </div>
 
     <div class="flex items-center gap-3 flex-wrap">
-      <DatePicker
-        v-model="startDate"
-        placeholder="Dari tanggal"
-        showIcon
-        :maxDate="endDate"
-      />
-      <DatePicker
-        v-model="endDate"
-        placeholder="Sampai tanggal"
-        showIcon
-        :minDate="startDate"
-      />
+      <DatePicker v-model="startDate" placeholder="Dari tanggal" showIcon :maxDate="endDate" />
+      <DatePicker v-model="endDate" placeholder="Sampai tanggal" showIcon :minDate="startDate" />
       <Button label="Filter" severity="secondary" @click="load" />
       <Button
         label="Reset"
@@ -163,26 +174,40 @@ function formatDate(value: string) {
       </Column>
       <Column field="jenisProduk" header="Jenis Produk" sortable style="min-width: 140px">
         <template #body="{ data }">
-          <Tag class="font-normal! text-inherit!" :value="data.jenisProduk" :style="{ backgroundColor: productColorMap[data.jenisProduk] }" />
+          <Tag
+            class="font-normal! text-inherit!"
+            :value="data.jenisProduk"
+            :style="{ backgroundColor: productColorMap[data.jenisProduk] }"
+          />
         </template>
       </Column>
       <Column field="quantity" header="Quantity" sortable style="width: 100px" />
       <Column field="hargaSatuan" header="Harga Satuan" sortable style="min-width: 130px">
-        <template #body="{ data }">
-          Rp {{ formatCurrency(data.hargaSatuan) }}
-        </template>
+        <template #body="{ data }"> Rp {{ formatCurrency(data.hargaSatuan) }} </template>
       </Column>
       <Column field="totalHarga" header="Total Harga" sortable style="min-width: 130px">
-        <template #body="{ data }">
-          Rp {{ formatCurrency(data.totalHarga) }}
-        </template>
+        <template #body="{ data }"> Rp {{ formatCurrency(data.totalHarga) }} </template>
       </Column>
       <Column field="tipePembayaran" header="Pembayaran" sortable style="min-width: 120px" />
       <Column header="Aksi" style="width: 120px">
         <template #body="{ data }">
           <div class="flex gap-1">
-            <Button icon="pi pi-pencil" severity="info" text rounded size="small" @click="openEdit(data)" />
-            <Button icon="pi pi-trash" severity="danger" text rounded size="small" @click="confirmDelete(data)" />
+            <Button
+              icon="pi pi-pencil"
+              severity="info"
+              text
+              rounded
+              size="small"
+              @click="openEdit(data)"
+            />
+            <Button
+              icon="pi pi-trash"
+              severity="danger"
+              text
+              rounded
+              size="small"
+              @click="confirmDelete(data)"
+            />
           </div>
         </template>
       </Column>

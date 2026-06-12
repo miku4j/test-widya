@@ -23,7 +23,11 @@ export async function optionsRoutes(app: FastifyInstance) {
     ])
 
     return {
-      jenisProduk: products.map((p) => ({ label: p.name, value: p.id, hargaSatuan: p.hargaSatuan })),
+      jenisProduk: products.map((p) => ({
+        label: p.name,
+        value: p.id,
+        hargaSatuan: p.hargaSatuan,
+      })),
       tipePembayaran: payments.map((p) => ({ label: p.name, value: p.id })),
     }
   })

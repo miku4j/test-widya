@@ -25,11 +25,15 @@ export const transactions = pgTable('transactions', {
   id: serial('id').primaryKey(),
   kode: text('kode').notNull().unique(),
   tanggal: timestamp('tanggal').notNull(),
-  jenisProdukId: integer('jenis_produk_id').notNull().references(() => productTypes.id),
+  jenisProdukId: integer('jenis_produk_id')
+    .notNull()
+    .references(() => productTypes.id),
   quantity: integer('quantity').notNull(),
   hargaSatuan: integer('harga_satuan').notNull(),
   totalHarga: integer('total_harga').notNull(),
-  tipePembayaranId: integer('tipe_pembayaran_id').notNull().references(() => paymentTypes.id),
+  tipePembayaranId: integer('tipe_pembayaran_id')
+    .notNull()
+    .references(() => paymentTypes.id),
   createdAt: timestamp('created_at').defaultNow().notNull(),
   updatedAt: timestamp('updated_at').defaultNow().notNull(),
 })

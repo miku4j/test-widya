@@ -20,11 +20,18 @@ export async function seed() {
   }
 
   for (const pt of defaultProductTypes) {
-    const exists = await db.select().from(productTypes).where(eq(productTypes.name, pt.name)).limit(1)
+    const exists = await db
+      .select()
+      .from(productTypes)
+      .where(eq(productTypes.name, pt.name))
+      .limit(1)
     if (exists.length === 0) {
       await db.insert(productTypes).values(pt)
     } else if (exists[0].hargaSatuan === 0) {
-      await db.update(productTypes).set({ hargaSatuan: pt.hargaSatuan }).where(eq(productTypes.id, exists[0].id))
+      await db
+        .update(productTypes)
+        .set({ hargaSatuan: pt.hargaSatuan })
+        .where(eq(productTypes.id, exists[0].id))
     }
   }
 
