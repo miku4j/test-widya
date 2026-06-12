@@ -50,6 +50,7 @@ const startDate = ref<Date>()
 const endDate = ref<Date>()
 const showDialog = ref(false)
 const editingTransaction = ref<Transaction | null>(null)
+const firstRow = ref(0)
 
 onMounted(() => {
   optionsStore.fetch()
@@ -165,6 +166,7 @@ function formatDate(value: string) {
     </div>
 
     <DataTable
+      v-model:first="firstRow"
       :value="store.items"
       :loading="store.loading"
       stripedRows
@@ -179,7 +181,7 @@ function formatDate(value: string) {
     >
       <Column header="#" style="width: 50px">
         <template #body="{ index }">
-          {{ index + 1 }}
+          {{ firstRow + index + 1 }}
         </template>
       </Column>
       <Column field="kode" header="Kode" sortable style="min-width: 140px" />
