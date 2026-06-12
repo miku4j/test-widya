@@ -6,10 +6,23 @@ import crypto from 'node:crypto'
 
 interface TransactionBody {
   tanggal: string
-  jenis_produk: string
+  jenisProdukId: number
   quantity: number
-  harga_satuan: number
-  tipe_pembayaran: string
+  hargaSatuan: number
+  tipePembayaranId: number
+}
+
+async function withJoins(id: number) {
+  const result = await db.query.transactions.findFirst({
+    where: eq(transactions.id, id),
+    with: { jenisProduk: true, tipePembayaran: true },
+  })
+  if (!result) return null
+  return {
+    ...result,
+    jenisProduk: result.jenisProduk.name,
+    tipePembayaran: result.tipePembayaran.name,
+  }
 }
 
 export async function transactionRoutes(app: FastifyInstance) {
@@ -22,13 +35,23 @@ export async function transactionRoutes(app: FastifyInstance) {
     if (startDate) conditions.push(gte(transactions.tanggal, new Date(startDate)))
     if (endDate) conditions.push(lte(transactions.tanggal, new Date(endDate)))
 
-    const data = await db
-      .select()
-      .from(transactions)
-      .where(and(...conditions))
-      .orderBy(desc(transactions.tanggal))
+    const data = await db.query.transactions.findMany({
+      with: {
+        jenisProduk: true,
+        tipePembayaran: true,
+      },
+      where: and(...conditions),
+      orderBy: desc(transactions.tanggal),
+    })
 
-    return { data, total: data.length }
+    return {
+      data: data.map((t) => ({
+        ...t,
+        jenisProduk: t.jenisProduk.name,
+        tipePembayaran: t.tipePembayaran.name,
+      })),
+      total: data.length,
+    }
   })
 
   app.post('/', async (request, reply) => {
@@ -43,15 +66,16 @@ export async function transactionRoutes(app: FastifyInstance) {
       .values({
         kode,
         tanggal: new Date(body.tanggal),
-        jenisProduk: body.jenis_produk,
+        jenisProdukId: body.jenisProdukId,
         quantity,
         hargaSatuan,
         totalHarga,
-        tipePembayaran: body.tipe_pembayaran,
+        tipePembayaranId: body.tipePembayaranId,
       })
       .returning()
 
-    return reply.status(201).send(created)
+    const result = await withJoins(created.id)
+    return reply.status(201).send(result)
   })
 
   app.put('/:id', async (request, reply) => {
@@ -61,24 +85,24 @@ export async function transactionRoutes(app: FastifyInstance) {
     const hargaSatuan = Number(body.harga_satuan)
     const totalHarga = quantity * hargaSatuan
 
-    const [updated] = await db
+    await db
       .update(transactions)
       .set({
         tanggal: new Date(body.tanggal),
-        jenisProduk: body.jenis_produk,
+        jenisProdukId: body.jenisProdukId,
         quantity,
         hargaSatuan,
         totalHarga,
-        tipePembayaran: body.tipe_pembayaran,
+        tipePembayaranId: body.tipePembayaranId,
         updatedAt: new Date(),
       })
       .where(eq(transactions.id, Number(id)))
-      .returning()
 
-    if (!updated) {
+    const result = await withJoins(Number(id))
+    if (!result) {
       return reply.status(404).send({ error: 'Transaction not found' })
     }
-    return updated
+    return result
   })
 
   app.delete('/:id', async (request, reply) => {
