@@ -2,15 +2,20 @@ import { FastifyInstance } from 'fastify'
 import { db } from '../db/connection.js'
 import { productTypes, paymentTypes } from '../db/schema.js'
 
-interface OptionItem {
+interface ProductItem {
   label: string
   value: number
   hargaSatuan: number
 }
 
+interface PaymentItem {
+  label: string
+  value: number
+}
+
 interface OptionsResponse {
-  jenisProduk: OptionItem[]
-  tipePembayaran: OptionItem[]
+  jenisProduk: ProductItem[]
+  tipePembayaran: PaymentItem[]
 }
 
 export async function optionsRoutes(app: FastifyInstance) {

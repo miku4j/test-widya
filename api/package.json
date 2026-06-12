@@ -5,6 +5,7 @@
     "start": "tsx src/server.ts",
     "db:push": "drizzle-kit push",
     "lint": "eslint .",
+    "type-check": "tsc --noEmit",
     "format": "prettier --write .",
     "generate:secret": "tsx scripts/generate-secret.ts",
     "test": "vitest run"

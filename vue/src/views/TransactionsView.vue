@@ -33,7 +33,7 @@ const tagColors = [
 const productColorMap = computed(() => {
   const map: Record<string, string> = {}
   optionsStore.jenisProdukOptions.forEach((opt, i) => {
-    map[opt.label] = tagColors[i % tagColors.length]
+    map[opt.label] = tagColors[i % tagColors.length]!
   })
   return map
 })

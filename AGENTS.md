@@ -172,6 +172,7 @@ npm run dev              # tsx watch src/server.ts (hot reload)
 npm run start            # tsx src/server.ts
 npm test                 # vitest run (needs postgres running)
 npm run lint             # eslint .
+npm run type-check       # tsc --noEmit
 npm run format           # prettier --write .
 npm run db:push          # drizzle-kit push (sync schema to DB)
 npm run generate:secret  # generate random JWT_SECRET into root .env
