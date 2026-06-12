@@ -57,7 +57,7 @@ watch(
         tanggal.value = new Date(props.transaction.tanggal)
         jenisProdukId.value = props.transaction.jenisProdukId
         quantity.value = props.transaction.quantity
-        hargaSatuan.value = props.transaction.harga_satuan
+        hargaSatuan.value = props.transaction.hargaSatuan
         tipePembayaranId.value = props.transaction.tipePembayaranId
         calculateTotal()
       } else {

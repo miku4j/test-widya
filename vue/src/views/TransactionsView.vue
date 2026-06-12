@@ -143,23 +143,23 @@ function formatDate(value: string) {
           {{ formatDate(data.tanggal) }}
         </template>
       </Column>
-      <Column field="jenis_produk" header="Jenis Produk" sortable style="min-width: 140px">
+      <Column field="jenisProduk" header="Jenis Produk" sortable style="min-width: 140px">
         <template #body="{ data }">
-          <Tag :value="data.jenis_produk" />
+          <Tag :value="data.jenisProduk" />
         </template>
       </Column>
       <Column field="quantity" header="Quantity" sortable style="width: 100px" />
-      <Column field="harga_satuan" header="Harga Satuan" sortable style="min-width: 130px">
+      <Column field="hargaSatuan" header="Harga Satuan" sortable style="min-width: 130px">
         <template #body="{ data }">
-          Rp {{ formatCurrency(data.harga_satuan) }}
+          Rp {{ formatCurrency(data.hargaSatuan) }}
         </template>
       </Column>
-      <Column field="total_harga" header="Total Harga" sortable style="min-width: 130px">
+      <Column field="totalHarga" header="Total Harga" sortable style="min-width: 130px">
         <template #body="{ data }">
-          Rp {{ formatCurrency(data.total_harga) }}
+          Rp {{ formatCurrency(data.totalHarga) }}
         </template>
       </Column>
-      <Column field="tipe_pembayaran" header="Pembayaran" sortable style="min-width: 120px" />
+      <Column field="tipePembayaran" header="Pembayaran" sortable style="min-width: 120px" />
       <Column header="Aksi" style="width: 120px">
         <template #body="{ data }">
           <div class="flex gap-1">

@@ -7,14 +7,14 @@ export interface Transaction {
   kode: string
   tanggal: string
   jenisProdukId: number
-  jenis_produk: string
+  jenisProduk: string
   quantity: number
-  harga_satuan: number
-  total_harga: number
+  hargaSatuan: number
+  totalHarga: number
   tipePembayaranId: number
-  tipe_pembayaran: string
-  created_at: string
-  updated_at: string
+  tipePembayaran: string
+  createdAt: string
+  updatedAt: string
 }
 
 export interface TransactionPayload {
