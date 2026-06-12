@@ -156,7 +156,7 @@ function formatDate(value: string) {
   <ConfirmDialog />
 
   <div class="flex flex-col gap-4">
-    <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2">
+    <div class="flex flex-row items-start sm:items-center justify-between gap-2">
       <h1 class="text-2xl font-bold text-gray-800 dark:text-gray-100">Transaksi</h1>
       <Button label="Tambah Transaksi" icon="pi pi-plus" @click="openCreate" />
     </div>
