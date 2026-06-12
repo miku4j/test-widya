@@ -67,7 +67,7 @@ All endpoints except `/auth/login` require `Authorization: Bearer <token>`.
 
 | Method | Endpoint | Description |
 |--------|----------|-------------|
-| GET | `/api/transactions?startDate=&endDate=` | List transactions (optional date filter) |
+| GET | `/api/transactions?startDate=&endDate=&page=&limit=` | List transactions (date filter + pagination) |
 | POST | `/api/transactions` | Create a transaction |
 | PUT | `/api/transactions/:id` | Update a transaction |
 | DELETE | `/api/transactions/:id` | Delete a transaction |

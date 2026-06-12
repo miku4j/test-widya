@@ -144,7 +144,7 @@ All except `/auth/login` require `Authorization: Bearer <token>`.
 ### Transactions
 | Method | Path (via nginx) | Path (direct) | Description |
 |---|---|---|---|
-| GET | `/api/transactions?startDate=&endDate=` | `/transactions?startDate=&endDate=` | List with date filter |
+| GET | `/api/transactions?startDate=&endDate=&page=&limit=` | `/transactions?startDate=&endDate=&page=&limit=` | List with date filter + pagination |
 | POST | `/api/transactions` | `/transactions` | Create |
 | PUT | `/api/transactions/:id` | `/transactions/:id` | Update |
 | DELETE | `/api/transactions/:id` | `/transactions/:id` | Delete |
