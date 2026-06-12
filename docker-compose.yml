@@ -16,9 +16,12 @@ services:
       - "3000:3000"
     volumes:
       - ./api:/app
-      - /app/node_modules
+    env_file: ./.env
     environment:
       - NODE_ENV=development
+    depends_on:
+      postgres:
+        condition: service_healthy
 
   vue:
     build:
@@ -30,3 +33,23 @@ services:
       - /app/node_modules
     environment:
       - NODE_ENV=development
+
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: app
+      POSTGRES_PASSWORD: app
+      POSTGRES_DB: app
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./postgres/init.sql:/docker-entrypoint-initdb.d/init.sql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U app"]
+      interval: 2s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  postgres_data:

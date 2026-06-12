@@ -1,0 +1,131 @@
+import { describe, it, expect, beforeAll, afterAll } from 'vitest'
+import { execSync } from 'node:child_process'
+import { buildApp } from '../src/app.js'
+import { seed } from '../src/db/seed.js'
+import { pool } from '../src/db/connection.js'
+
+let app: Awaited<ReturnType<typeof buildApp>>
+
+beforeAll(async () => {
+  execSync('npx drizzle-kit push', {
+    stdio: 'inherit',
+    env: { ...process.env },
+    cwd: process.cwd(),
+  })
+  await seed()
+  app = await buildApp()
+  await app.ready()
+})
+
+afterAll(async () => {
+  await app.close()
+  await pool.end()
+})
+
+describe('Auth', () => {
+  it('should login with valid credentials', async () => {
+    const res = await app.inject({
+      method: 'POST',
+      url: '/auth/login',
+      payload: { username: 'admin', password: 'admin' },
+    })
+    expect(res.statusCode).toBe(200)
+    expect(res.json()).toHaveProperty('token')
+  })
+
+  it('should reject invalid credentials', async () => {
+    const res = await app.inject({
+      method: 'POST',
+      url: '/auth/login',
+      payload: { username: 'admin', password: 'wrong' },
+    })
+    expect(res.statusCode).toBe(401)
+  })
+})
+
+describe('Transactions', () => {
+  let token: string
+  let transactionId: number
+
+  beforeAll(async () => {
+    const res = await app.inject({
+      method: 'POST',
+      url: '/auth/login',
+      payload: { username: 'admin', password: 'admin' },
+    })
+    token = res.json().token
+  })
+
+  it('should reject unauthenticated request', async () => {
+    const res = await app.inject({ method: 'GET', url: '/transactions' })
+    expect(res.statusCode).toBe(401)
+  })
+
+  it('should create a transaction', async () => {
+    const res = await app.inject({
+      method: 'POST',
+      url: '/transactions',
+      headers: { authorization: `Bearer ${token}` },
+      payload: {
+        tanggal: '2026-06-11T10:00:00.000Z',
+        jenis_produk: 'Oli',
+        quantity: 2,
+        harga_satuan: 20000,
+        tipe_pembayaran: 'Gopay',
+      },
+    })
+    expect(res.statusCode).toBe(201)
+    const body = res.json()
+    expect(body).toHaveProperty('id')
+    expect(body.kode).toMatch(/^T-/)
+    expect(body.totalHarga).toBe(40000)
+    transactionId = body.id
+  })
+
+  it('should list transactions', async () => {
+    const res = await app.inject({
+      method: 'GET',
+      url: '/transactions',
+      headers: { authorization: `Bearer ${token}` },
+    })
+    expect(res.statusCode).toBe(200)
+    expect(res.json().total).toBeGreaterThanOrEqual(1)
+  })
+
+  it('should filter transactions by date', async () => {
+    const res = await app.inject({
+      method: 'GET',
+      url: '/transactions?startDate=2026-01-01&endDate=2026-12-31',
+      headers: { authorization: `Bearer ${token}` },
+    })
+    expect(res.statusCode).toBe(200)
+    expect(res.json().data.length).toBeGreaterThanOrEqual(1)
+  })
+
+  it('should update a transaction', async () => {
+    const res = await app.inject({
+      method: 'PUT',
+      url: `/transactions/${transactionId}`,
+      headers: { authorization: `Bearer ${token}` },
+      payload: {
+        tanggal: '2026-06-11T10:00:00.000Z',
+        jenis_produk: 'Tambal Ban',
+        quantity: 3,
+        harga_satuan: 10000,
+        tipe_pembayaran: 'Cash',
+      },
+    })
+    expect(res.statusCode).toBe(200)
+    expect(res.json().jenisProduk).toBe('Tambal Ban')
+    expect(res.json().totalHarga).toBe(30000)
+  })
+
+  it('should delete a transaction', async () => {
+    const res = await app.inject({
+      method: 'DELETE',
+      url: `/transactions/${transactionId}`,
+      headers: { authorization: `Bearer ${token}` },
+    })
+    expect(res.statusCode).toBe(204)
+  })
+})
