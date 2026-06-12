@@ -43,7 +43,7 @@ describe('Auth', () => {
     const res = await app.inject({
       method: 'POST',
       url: '/auth/login',
-      payload: { email: 'admin@admin.com', password: 'admin' },
+      payload: { username: 'admin', password: 'admin' },
     })
     expect(res.statusCode).toBe(200)
     expect(res.json()).toHaveProperty('token')
@@ -53,16 +53,16 @@ describe('Auth', () => {
     const res = await app.inject({
       method: 'POST',
       url: '/auth/login',
-      payload: { email: 'admin@admin.com', password: 'wrong' },
+      payload: { username: 'admin', password: 'wrong' },
     })
     expect(res.statusCode).toBe(401)
   })
 
-  it('should reject unknown email', async () => {
+  it('should reject unknown username', async () => {
     const res = await app.inject({
       method: 'POST',
       url: '/auth/login',
-      payload: { email: 'unknown@test.com', password: 'admin' },
+      payload: { username: 'unknown', password: 'admin' },
     })
     expect(res.statusCode).toBe(401)
   })
@@ -78,7 +78,7 @@ describe('Auth', () => {
     expect(res.json().errors.length).toBeGreaterThanOrEqual(2)
   })
 
-  it('should return 400 for missing email', async () => {
+  it('should return 400 for missing username', async () => {
     const res = await app.inject({
       method: 'POST',
       url: '/auth/login',
@@ -86,7 +86,7 @@ describe('Auth', () => {
     })
     expect(res.statusCode).toBe(400)
     expect(res.json().errors).toEqual(
-      expect.arrayContaining([expect.objectContaining({ field: 'email' })]),
+      expect.arrayContaining([expect.objectContaining({ field: 'username' })]),
     )
   })
 
@@ -94,7 +94,7 @@ describe('Auth', () => {
     const res = await app.inject({
       method: 'POST',
       url: '/auth/login',
-      payload: { email: 'admin@admin.com' },
+      payload: { username: 'admin' },
     })
     expect(res.statusCode).toBe(400)
     expect(res.json().errors).toEqual(
@@ -102,16 +102,16 @@ describe('Auth', () => {
     )
   })
 
-  it('should return 400 for invalid email format', async () => {
+  it('should return 400 for empty username', async () => {
     const res = await app.inject({
       method: 'POST',
       url: '/auth/login',
-      payload: { email: 'not-an-email', password: 'admin' },
+      payload: { username: '', password: 'admin' },
     })
     expect(res.statusCode).toBe(400)
     expect(res.json().errors).toEqual(
       expect.arrayContaining([
-        expect.objectContaining({ field: 'email', message: 'Format email tidak valid' }),
+        expect.objectContaining({ field: 'username', message: 'Username wajib diisi' }),
       ]),
     )
   })
@@ -124,7 +124,7 @@ describe('Options', () => {
     const res = await app.inject({
       method: 'POST',
       url: '/auth/login',
-      payload: { email: 'admin@admin.com', password: 'admin' },
+      payload: { username: 'admin', password: 'admin' },
     })
     token = res.json().token
   })
@@ -178,7 +178,7 @@ describe('Transactions', () => {
     const res = await app.inject({
       method: 'POST',
       url: '/auth/login',
-      payload: { email: 'admin@admin.com', password: 'admin' },
+      payload: { username: 'admin', password: 'admin' },
     })
     token = res.json().token
   })

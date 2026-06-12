@@ -8,8 +8,8 @@ export const useAuthStore = defineStore('auth', () => {
   const token = ref<string | null>(localStorage.getItem('token'))
   const isAuthenticated = computed(() => !!token.value)
 
-  async function login(email: string, password: string) {
-    const { data } = await api.post('/auth/login', { email, password })
+  async function login(username: string, password: string) {
+    const { data } = await api.post('/auth/login', { username, password })
     token.value = data.token
     localStorage.setItem('token', data.token)
   }

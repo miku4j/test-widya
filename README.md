@@ -30,7 +30,7 @@ docker compose up -d
 # → http://localhost:8080
 ```
 
-**Login:** `admin@admin.com` / `admin`
+**Login:** `admin` / `admin`
 
 The seed includes 3 products (Oli, Tambal Ban, Asuransi), 4 payment types (Gopay, E-money, Shopee, Cash), and 30 random transactions.
 
@@ -42,7 +42,7 @@ All endpoints except `/auth/login` require `Authorization: Bearer <token>`.
 
 | Method | Endpoint | Description |
 |--------|----------|-------------|
-| POST | `/api/auth/login` | Login with email & password |
+| POST | `/api/auth/login` | Login with username & password |
 
 ### Transactions
 
@@ -65,7 +65,7 @@ All endpoints except `/auth/login` require `Authorization: Bearer <token>`.
 
 ```json
 {
-  "email": "admin@admin.com",
+  "username": "admin",
   "password": "admin"
 }
 ```

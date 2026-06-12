@@ -17,9 +17,9 @@ export async function authRoutes(app: FastifyInstance) {
       })
     }
 
-    const { email, password } = validation.data
+    const { username, password } = validation.data
 
-    const [user] = await db.select().from(users).where(eq(users.email, email)).limit(1)
+    const [user] = await db.select().from(users).where(eq(users.username, username)).limit(1)
     if (!user) {
       return reply.status(401).send({ error: 'Invalid credentials' })
     }
@@ -29,7 +29,7 @@ export async function authRoutes(app: FastifyInstance) {
       return reply.status(401).send({ error: 'Invalid credentials' })
     }
 
-    const token = app.jwt.sign({ id: user.id, email: user.email })
+    const token = app.jwt.sign({ id: user.id, username: user.username })
     return { token }
   })
 }

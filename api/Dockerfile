@@ -10,4 +10,4 @@ COPY api/ .
 
 EXPOSE 3000
 
-CMD ./node_modules/.bin/drizzle-kit push && npm run dev
+CMD ./node_modules/.bin/drizzle-kit push --force && npm run dev
