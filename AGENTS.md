@@ -34,7 +34,8 @@ Nginx strips the `/api/` prefix. Fastify registers routes **without** `/api/`:
 │   ├── package.json     # @app/shared, dep: zod
 │   ├── tsconfig.json
 │   └── src/schemas/
-│       └── transaction.ts  # TransactionSchema (z.object) + TransactionInput type
+│       ├── transaction.ts  # TransactionSchema (z.object) + TransactionInput type
+│       └── auth.ts         # LoginSchema (z.object)
 ├── api/                 # Fastify backend
 │   ├── Dockerfile       # CMD: drizzle-kit push && npm run dev
 │   ├── package.json     # type: module, scripts (dev/start/test/lint/format/generate:secret)
@@ -156,7 +157,7 @@ All except `/auth/login` require `Authorization: Bearer <token>`.
 
 ## Validation
 
-Both POST and PUT `/transactions` use a shared Zod schema (`shared/src/schemas/transaction.ts`). Invalid requests return `400` with:
+Both `POST /auth/login`, `POST /transactions`, and `PUT /transactions` use shared Zod schemas (`shared/src/schemas/`). Invalid requests return `400` with:
 
 ```json
 {
@@ -169,7 +170,7 @@ Both POST and PUT `/transactions` use a shared Zod schema (`shared/src/schemas/t
 
 ## Frontend Components & Flow
 
-- **LoginView**: Card layout with `InputText` + `Password`. Calls `authStore.login()`. On success → redirect to `/`.
+- **LoginView**: Card layout with `InputText` + `Password`. Validated with Zod before submit, inline error messages per field. Calls `authStore.login()`. On success → redirect to `/`.
 - **TransactionsView**: PrimeVue `DataTable` with sort/paginator. Date filter row with two `DatePicker`s. Actions: Tambah (opens dialog), Edit (pencil icon), Delete (trash icon with ConfirmDialog).
 - **TransactionDialog**: Modal form for create/edit. Fields: tanggal (DatePicker with time), jenis_produk (Select), quantity/harga_satuan (InputNumber), total_harga (disabled, auto-computed), tipe_pembayaran (Select). Validated with Zod before submit, inline error messages per field.
 - **Auth guard**: `router.beforeEach` redirects unauthenticated users to `/login`, and redirects logged-in users away from `/login` to `/`.

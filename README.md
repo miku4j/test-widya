@@ -78,7 +78,18 @@ All endpoints except `/auth/login` require `Authorization: Bearer <token>`.
 |--------|----------|-------------|
 | GET | `/api/options` | List product types & payment types |
 
-### Request body (POST/PUT)
+### Request body
+
+#### Login
+
+```json
+{
+  "username": "admin",
+  "password": "admin"
+}
+```
+
+#### Transactions (POST/PUT)
 
 ```json
 {

@@ -7,6 +7,7 @@ import InputText from 'primevue/inputtext'
 import Password from 'primevue/password'
 import Button from 'primevue/button'
 import Message from 'primevue/message'
+import { LoginSchema } from '@app/shared/schemas/auth'
 
 const auth = useAuthStore()
 const router = useRouter()
@@ -15,9 +16,24 @@ const username = ref('')
 const password = ref('')
 const error = ref('')
 const loading = ref(false)
+const errors = ref<{ username?: string; password?: string }>({})
 
 async function handleLogin() {
   error.value = ''
+  const validation = LoginSchema.safeParse({
+    username: username.value,
+    password: password.value,
+  })
+  if (!validation.success) {
+    const fieldErrors: { username?: string; password?: string } = {}
+    for (const issue of validation.error.issues) {
+      const field = issue.path.join('.') as 'username' | 'password'
+      if (!fieldErrors[field]) fieldErrors[field] = issue.message
+    }
+    errors.value = fieldErrors
+    return
+  }
+  errors.value = {}
   loading.value = true
   try {
     await auth.login(username.value, password.value)
@@ -42,7 +58,8 @@ async function handleLogin() {
 
           <div class="flex flex-col gap-1">
             <label class="text-sm font-medium dark:text-gray-300" for="username">Username</label>
-            <InputText id="username" v-model="username" placeholder="admin" fluid />
+            <InputText id="username" v-model="username" placeholder="admin" fluid :invalid="!!errors.username" />
+            <small v-if="errors.username" class="text-red-500">{{ errors.username }}</small>
           </div>
 
           <div class="flex flex-col gap-1">
@@ -54,7 +71,9 @@ async function handleLogin() {
               :feedback="false"
               toggleMask
               fluid
+              :invalid="!!errors.password"
             />
+            <small v-if="errors.password" class="text-red-500">{{ errors.password }}</small>
           </div>
 
           <Button type="submit" label="Login" :loading="loading" class="mt-2" fluid />
