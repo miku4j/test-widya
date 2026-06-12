@@ -4,7 +4,7 @@ import api from '@/services/api'
 
 export interface Option {
   label: string
-  value: string
+  value: number
 }
 
 interface OptionsResponse {

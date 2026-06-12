@@ -6,10 +6,12 @@ export interface Transaction {
   id: number
   kode: string
   tanggal: string
+  jenisProdukId: number
   jenis_produk: string
   quantity: number
   harga_satuan: number
   total_harga: number
+  tipePembayaranId: number
   tipe_pembayaran: string
   created_at: string
   updated_at: string
@@ -17,10 +19,10 @@ export interface Transaction {
 
 export interface TransactionPayload {
   tanggal: string
-  jenis_produk: string
+  jenisProdukId: number
   quantity: number
   harga_satuan: number
-  tipe_pembayaran: string
+  tipePembayaranId: number
 }
 
 export const useTransactionsStore = defineStore('transactions', () => {

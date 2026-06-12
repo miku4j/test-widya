@@ -21,10 +21,10 @@ const emit = defineEmits<{
 }>()
 
 const tanggal = ref<Date>(new Date())
-const jenisProduk = ref<string>('')
+const jenisProdukId = ref<number>(0)
 const quantity = ref<number>(0)
 const hargaSatuan = ref<number>(0)
-const tipePembayaran = ref<string>('')
+const tipePembayaranId = ref<number>(0)
 
 const totalHarga = ref(0)
 
@@ -36,10 +36,10 @@ watch([quantity, hargaSatuan], calculateTotal)
 
 function reset() {
   tanggal.value = new Date()
-  jenisProduk.value = ''
+  jenisProdukId.value = 0
   quantity.value = 0
   hargaSatuan.value = 0
-  tipePembayaran.value = ''
+  tipePembayaranId.value = 0
   totalHarga.value = 0
 }
 
@@ -50,10 +50,10 @@ watch(
       optionsStore.fetch()
       if (props.transaction) {
         tanggal.value = new Date(props.transaction.tanggal)
-        jenisProduk.value = props.transaction.jenis_produk
+        jenisProdukId.value = props.transaction.jenisProdukId
         quantity.value = props.transaction.quantity
         hargaSatuan.value = props.transaction.harga_satuan
-        tipePembayaran.value = props.transaction.tipe_pembayaran
+        tipePembayaranId.value = props.transaction.tipePembayaranId
         calculateTotal()
       } else {
         reset()
@@ -65,10 +65,10 @@ watch(
 function submit() {
   emit('save', {
     tanggal: tanggal.value.toISOString(),
-    jenis_produk: jenisProduk.value,
+    jenisProdukId: jenisProdukId.value,
     quantity: quantity.value,
     harga_satuan: hargaSatuan.value,
-    tipe_pembayaran: tipePembayaran.value,
+    tipePembayaranId: tipePembayaranId.value,
   })
 }
 </script>
@@ -91,7 +91,7 @@ function submit() {
       <div class="flex flex-col gap-1">
         <label class="text-sm font-medium">Jenis Produk</label>
         <Select
-          v-model="jenisProduk"
+          v-model="jenisProdukId"
           :options="optionsStore.jenisProdukOptions"
           option-label="label"
           option-value="value"
@@ -129,7 +129,7 @@ function submit() {
       <div class="flex flex-col gap-1">
         <label class="text-sm font-medium">Tipe Pembayaran</label>
         <Select
-          v-model="tipePembayaran"
+          v-model="tipePembayaranId"
           :options="optionsStore.tipePembayaranOptions"
           option-label="label"
           option-value="value"
@@ -143,7 +143,7 @@ function submit() {
       <Button label="Batal" severity="secondary" @click="$emit('close')" />
       <Button
         label="Simpan"
-        :disabled="!jenisProduk || !tipePembayaran || quantity <= 0 || hargaSatuan <= 0"
+        :disabled="!jenisProdukId || !tipePembayaranId || quantity <= 0 || hargaSatuan <= 0"
         @click="submit"
       />
     </template>
