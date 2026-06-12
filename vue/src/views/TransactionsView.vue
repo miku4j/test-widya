@@ -51,6 +51,7 @@ const endDate = ref<Date>()
 const showDialog = ref(false)
 const editingTransaction = ref<Transaction | null>(null)
 const firstRow = ref(0)
+const rows = ref(10)
 
 onMounted(() => {
   optionsStore.fetch()
@@ -58,10 +59,23 @@ onMounted(() => {
 })
 
 async function load() {
-  const params: { startDate?: string; endDate?: string } = {}
+  const params: {
+    startDate?: string
+    endDate?: string
+    page?: number
+    limit?: number
+  } = {}
   if (startDate.value) params.startDate = startDate.value.toISOString()
   if (endDate.value) params.endDate = endDate.value.toISOString()
+  params.page = Math.floor(firstRow.value / rows.value) + 1
+  params.limit = rows.value
   await store.fetch(params)
+}
+
+function onPage(event: { first: number; rows: number }) {
+  firstRow.value = event.first
+  rows.value = event.rows
+  load()
 }
 
 function openCreate() {
@@ -94,6 +108,7 @@ async function handleSave(payload: TransactionPayload) {
       })
     }
     showDialog.value = false
+    load()
   } catch {
     toast.add({ severity: 'error', summary: 'Gagal', detail: 'Terjadi kesalahan', life: 3000 })
   }
@@ -116,6 +131,7 @@ function confirmDelete(tx: Transaction) {
           detail: 'Transaksi dihapus',
           life: 3000,
         })
+        load()
       } catch {
         toast.add({ severity: 'error', summary: 'Gagal', detail: 'Terjadi kesalahan', life: 3000 })
       }
@@ -167,17 +183,20 @@ function formatDate(value: string) {
 
     <DataTable
       v-model:first="firstRow"
+      v-model:rows="rows"
       :value="store.items"
+      :totalRecords="store.total"
       :loading="store.loading"
+      lazy
       stripedRows
       paginator
-      :rows="10"
       :rowsPerPageOptions="[5, 10, 25, 50]"
       sortField="tanggal"
       :sortOrder="-1"
       scrollable
       scrollHeight="flex"
       class="border border-gray-200 dark:border-gray-700 rounded-lg overflow-hidden"
+      @page="onPage"
     >
       <Column header="#" style="width: 50px">
         <template #body="{ index }">

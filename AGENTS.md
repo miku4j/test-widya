@@ -56,7 +56,7 @@ Nginx strips the `/api/` prefix. Fastify registers routes **without** `/api/`:
 │   │       ├── transactions.ts # GET/POST/PUT/DELETE /transactions
 │   │       └── options.ts    # GET /options (product + payment types)
 │   └── test/
-│       └── api.test.ts  # 10 tests (auth + CRUD + date filter)
+│       └── api.test.ts  # 11 tests (auth + CRUD + date filter + pagination)
 └── vue/                 # Vue 3 + Vite frontend
     ├── Dockerfile       # CMD: vite dev
     ├── package.json     # primevue, tailwindcss, axios, pinia, vue-router

@@ -140,6 +140,26 @@ describe('Transactions', () => {
     expect(res.json().data.length).toBeGreaterThanOrEqual(1)
   })
 
+  it('should paginate transactions', async () => {
+    const page1 = await app.inject({
+      method: 'GET',
+      url: '/transactions?page=1&limit=5',
+      headers: { authorization: `Bearer ${token}` },
+    })
+    expect(page1.statusCode).toBe(200)
+    expect(page1.json().data.length).toBe(5)
+    expect(page1.json().total).toBeGreaterThanOrEqual(5)
+
+    const page2 = await app.inject({
+      method: 'GET',
+      url: '/transactions?page=2&limit=5',
+      headers: { authorization: `Bearer ${token}` },
+    })
+    expect(page2.statusCode).toBe(200)
+    expect(page2.json().data.length).toBe(5)
+    expect(page2.json().data[0].id).not.toBe(page1.json().data[0].id)
+  })
+
   it('should update a transaction', async () => {
     const res = await app.inject({
       method: 'PUT',
