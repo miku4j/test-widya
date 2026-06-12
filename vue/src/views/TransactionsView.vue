@@ -167,7 +167,7 @@ function formatDate(value: string) {
       class="shadow-sm rounded-lg"
     >
       <Column field="kode" header="Kode" sortable style="min-width: 140px" />
-      <Column header="Tanggal" sortable style="min-width: 160px">
+      <Column field="tanggal" header="Tanggal" sortable style="min-width: 160px">
         <template #body="{ data }">
           {{ formatDate(data.tanggal) }}
         </template>
