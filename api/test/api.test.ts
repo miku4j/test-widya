@@ -1,20 +1,36 @@
-import { describe, it, expect, beforeAll, afterAll } from 'vitest'
+import { describe, it, expect, beforeAll, afterAll, afterEach } from 'vitest'
 import { execSync } from 'node:child_process'
 import { buildApp } from '../src/app.js'
 import { seed } from '../src/db/seed.js'
+import { db } from '../src/db/connection.js'
 import { pool } from '../src/db/connection.js'
+import { transactions, productTypes, paymentTypes } from '../src/db/schema.js'
+import { eq } from 'drizzle-orm'
 
 let app: Awaited<ReturnType<typeof buildApp>>
+let productA: { id: number; name: string; hargaSatuan: number }
+let productB: { id: number; name: string; hargaSatuan: number }
+let paymentA: { id: number; name: string }
+let paymentB: { id: number; name: string }
 
 beforeAll(async () => {
-  execSync('npx drizzle-kit push', {
-    stdio: 'inherit',
+  execSync('npx drizzle-kit push --force', {
+    stdio: 'pipe',
     env: { ...process.env },
     cwd: process.cwd(),
   })
   await seed()
   app = await buildApp()
   await app.ready()
+
+  const [products, payments] = await Promise.all([
+    db.select().from(productTypes),
+    db.select().from(paymentTypes),
+  ])
+  productA = products[0]
+  productB = products[1]
+  paymentA = payments[0]
+  paymentB = payments[1]
 })
 
 afterAll(async () => {
@@ -41,6 +57,64 @@ describe('Auth', () => {
     })
     expect(res.statusCode).toBe(401)
   })
+
+  it('should reject unknown email', async () => {
+    const res = await app.inject({
+      method: 'POST',
+      url: '/auth/login',
+      payload: { email: 'unknown@test.com', password: 'admin' },
+    })
+    expect(res.statusCode).toBe(401)
+  })
+
+  it('should return 400 for empty body', async () => {
+    const res = await app.inject({
+      method: 'POST',
+      url: '/auth/login',
+      payload: {},
+    })
+    expect(res.statusCode).toBe(400)
+    expect(res.json()).toHaveProperty('errors')
+    expect(res.json().errors.length).toBeGreaterThanOrEqual(2)
+  })
+
+  it('should return 400 for missing email', async () => {
+    const res = await app.inject({
+      method: 'POST',
+      url: '/auth/login',
+      payload: { password: 'admin' },
+    })
+    expect(res.statusCode).toBe(400)
+    expect(res.json().errors).toEqual(
+      expect.arrayContaining([expect.objectContaining({ field: 'email' })]),
+    )
+  })
+
+  it('should return 400 for missing password', async () => {
+    const res = await app.inject({
+      method: 'POST',
+      url: '/auth/login',
+      payload: { email: 'admin@admin.com' },
+    })
+    expect(res.statusCode).toBe(400)
+    expect(res.json().errors).toEqual(
+      expect.arrayContaining([expect.objectContaining({ field: 'password' })]),
+    )
+  })
+
+  it('should return 400 for invalid email format', async () => {
+    const res = await app.inject({
+      method: 'POST',
+      url: '/auth/login',
+      payload: { email: 'not-an-email', password: 'admin' },
+    })
+    expect(res.statusCode).toBe(400)
+    expect(res.json().errors).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ field: 'email', message: 'Format email tidak valid' }),
+      ]),
+    )
+  })
 })
 
 describe('Options', () => {
@@ -57,6 +131,24 @@ describe('Options', () => {
 
   it('should reject unauthenticated request', async () => {
     const res = await app.inject({ method: 'GET', url: '/options' })
+    expect(res.statusCode).toBe(401)
+  })
+
+  it('should reject malformed token', async () => {
+    const res = await app.inject({
+      method: 'GET',
+      url: '/options',
+      headers: { authorization: 'Bearer invalid-token' },
+    })
+    expect(res.statusCode).toBe(401)
+  })
+
+  it('should reject expired-style token format', async () => {
+    const res = await app.inject({
+      method: 'GET',
+      url: '/options',
+      headers: { authorization: '' },
+    })
     expect(res.statusCode).toBe(401)
   })
 
@@ -91,99 +183,294 @@ describe('Transactions', () => {
     token = res.json().token
   })
 
+  afterEach(async () => {
+    if (transactionId) {
+      await db.delete(transactions).where(eq(transactions.id, transactionId))
+      transactionId = 0
+    }
+  })
+
   it('should reject unauthenticated request', async () => {
     const res = await app.inject({ method: 'GET', url: '/transactions' })
     expect(res.statusCode).toBe(401)
   })
 
-  it('should create a transaction', async () => {
-    const res = await app.inject({
-      method: 'POST',
-      url: '/transactions',
-      headers: { authorization: `Bearer ${token}` },
-      payload: {
-        tanggal: '2026-06-11T10:00:00.000Z',
-        jenisProdukId: 1,
-        quantity: 2,
-        tipePembayaranId: 1,
-      },
+  describe('Validation', () => {
+    it('should return 400 for empty body', async () => {
+      const res = await app.inject({
+        method: 'POST',
+        url: '/transactions',
+        headers: { authorization: `Bearer ${token}` },
+        payload: {},
+      })
+      expect(res.statusCode).toBe(400)
+      expect(res.json().errors.length).toBeGreaterThanOrEqual(3)
     })
-    expect(res.statusCode).toBe(201)
-    const body = res.json()
-    expect(body).toHaveProperty('id')
-    expect(body.kode).toMatch(/^T-/)
-    expect(body.totalHarga).toBe(40000)
-    expect(body.jenisProduk).toBe('Oli')
-    expect(body.tipePembayaran).toBe('Gopay')
-    transactionId = body.id
+
+    it('should return 400 for missing tanggal', async () => {
+      const res = await app.inject({
+        method: 'POST',
+        url: '/transactions',
+        headers: { authorization: `Bearer ${token}` },
+        payload: {
+          jenisProdukId: productA.id,
+          quantity: 1,
+          tipePembayaranId: paymentA.id,
+        },
+      })
+      expect(res.statusCode).toBe(400)
+      expect(res.json().errors).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({ field: 'tanggal', message: 'Tanggal wajib diisi' }),
+        ]),
+      )
+    })
+
+    it('should return 400 for missing jenisProdukId', async () => {
+      const res = await app.inject({
+        method: 'POST',
+        url: '/transactions',
+        headers: { authorization: `Bearer ${token}` },
+        payload: {
+          tanggal: '2026-06-11T10:00:00.000Z',
+          quantity: 1,
+          tipePembayaranId: paymentA.id,
+        },
+      })
+      expect(res.statusCode).toBe(400)
+      expect(res.json().errors).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({ field: 'jenisProdukId', message: 'Pilih jenis produk' }),
+        ]),
+      )
+    })
+
+    it('should return 400 for missing tipePembayaranId', async () => {
+      const res = await app.inject({
+        method: 'POST',
+        url: '/transactions',
+        headers: { authorization: `Bearer ${token}` },
+        payload: {
+          tanggal: '2026-06-11T10:00:00.000Z',
+          jenisProdukId: productA.id,
+          quantity: 1,
+        },
+      })
+      expect(res.statusCode).toBe(400)
+      expect(res.json().errors).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({ field: 'tipePembayaranId', message: 'Pilih tipe pembayaran' }),
+        ]),
+      )
+    })
+
+    it('should return 400 for quantity less than 1', async () => {
+      const res = await app.inject({
+        method: 'POST',
+        url: '/transactions',
+        headers: { authorization: `Bearer ${token}` },
+        payload: {
+          tanggal: '2026-06-11T10:00:00.000Z',
+          jenisProdukId: productA.id,
+          quantity: 0,
+          tipePembayaranId: paymentA.id,
+        },
+      })
+      expect(res.statusCode).toBe(400)
+      expect(res.json().errors).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({ field: 'quantity', message: 'Quantity minimal 1' }),
+        ]),
+      )
+    })
+
+    it('should return 400 for invalid product type', async () => {
+      const res = await app.inject({
+        method: 'POST',
+        url: '/transactions',
+        headers: { authorization: `Bearer ${token}` },
+        payload: {
+          tanggal: '2026-06-11T10:00:00.000Z',
+          jenisProdukId: 9999,
+          quantity: 1,
+          tipePembayaranId: paymentA.id,
+        },
+      })
+      expect(res.statusCode).toBe(400)
+      expect(res.json().errors).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({ field: 'jenisProdukId', message: 'Invalid product type' }),
+        ]),
+      )
+    })
   })
 
-  it('should list transactions', async () => {
-    const res = await app.inject({
-      method: 'GET',
-      url: '/transactions',
-      headers: { authorization: `Bearer ${token}` },
+  describe('CRUD', () => {
+    it('should create a transaction', async () => {
+      const res = await app.inject({
+        method: 'POST',
+        url: '/transactions',
+        headers: { authorization: `Bearer ${token}` },
+        payload: {
+          tanggal: '2026-06-11T10:00:00.000Z',
+          jenisProdukId: productA.id,
+          quantity: 2,
+          tipePembayaranId: paymentA.id,
+        },
+      })
+      expect(res.statusCode).toBe(201)
+      const body = res.json()
+      expect(body).toHaveProperty('id')
+      expect(body.kode).toMatch(/^T-/)
+      expect(body.totalHarga).toBe(productA.hargaSatuan * 2)
+      expect(body.jenisProduk).toBe(productA.name)
+      expect(body.tipePembayaran).toBe(paymentA.name)
+      transactionId = body.id
     })
-    expect(res.statusCode).toBe(200)
-    expect(res.json().total).toBeGreaterThanOrEqual(1)
-    expect(res.json().data[0]).toHaveProperty('jenisProdukId')
-    expect(res.json().data[0]).toHaveProperty('jenisProduk')
-  })
 
-  it('should filter transactions by date', async () => {
-    const res = await app.inject({
-      method: 'GET',
-      url: '/transactions?startDate=2026-01-01&endDate=2026-12-31',
-      headers: { authorization: `Bearer ${token}` },
+    it('should list transactions', async () => {
+      const res = await app.inject({
+        method: 'GET',
+        url: '/transactions',
+        headers: { authorization: `Bearer ${token}` },
+      })
+      expect(res.statusCode).toBe(200)
+      expect(res.json().total).toBeGreaterThanOrEqual(1)
+      expect(res.json().data[0]).toHaveProperty('jenisProdukId')
+      expect(res.json().data[0]).toHaveProperty('jenisProduk')
     })
-    expect(res.statusCode).toBe(200)
-    expect(res.json().data.length).toBeGreaterThanOrEqual(1)
-  })
 
-  it('should paginate transactions', async () => {
-    const page1 = await app.inject({
-      method: 'GET',
-      url: '/transactions?page=1&limit=5',
-      headers: { authorization: `Bearer ${token}` },
+    it('should filter transactions by date', async () => {
+      const res = await app.inject({
+        method: 'GET',
+        url: '/transactions?startDate=2026-01-01&endDate=2026-12-31',
+        headers: { authorization: `Bearer ${token}` },
+      })
+      expect(res.statusCode).toBe(200)
+      expect(res.json().data.length).toBeGreaterThanOrEqual(1)
     })
-    expect(page1.statusCode).toBe(200)
-    expect(page1.json().data.length).toBe(5)
-    expect(page1.json().total).toBeGreaterThanOrEqual(5)
 
-    const page2 = await app.inject({
-      method: 'GET',
-      url: '/transactions?page=2&limit=5',
-      headers: { authorization: `Bearer ${token}` },
+    it('should return empty results for out-of-range date', async () => {
+      const res = await app.inject({
+        method: 'GET',
+        url: '/transactions?startDate=2020-01-01&endDate=2020-12-31',
+        headers: { authorization: `Bearer ${token}` },
+      })
+      expect(res.statusCode).toBe(200)
+      expect(res.json().data.length).toBe(0)
+      expect(res.json().total).toBe(0)
     })
-    expect(page2.statusCode).toBe(200)
-    expect(page2.json().data.length).toBe(5)
-    expect(page2.json().data[0].id).not.toBe(page1.json().data[0].id)
-  })
 
-  it('should update a transaction', async () => {
-    const res = await app.inject({
-      method: 'PUT',
-      url: `/transactions/${transactionId}`,
-      headers: { authorization: `Bearer ${token}` },
-      payload: {
-        tanggal: '2026-06-11T10:00:00.000Z',
-        jenisProdukId: 2,
-        quantity: 3,
-        tipePembayaranId: 3,
-      },
-    })
-    expect(res.statusCode).toBe(200)
-    expect(res.json().jenisProduk).toBe('Tambal Ban')
-    expect(res.json().tipePembayaran).toBe('Shopee')
-    expect(res.json().totalHarga).toBe(30000)
-  })
+    it('should paginate transactions', async () => {
+      const page1 = await app.inject({
+        method: 'GET',
+        url: '/transactions?page=1&limit=5',
+        headers: { authorization: `Bearer ${token}` },
+      })
+      expect(page1.statusCode).toBe(200)
+      expect(page1.json().data.length).toBe(5)
+      expect(page1.json().total).toBeGreaterThanOrEqual(5)
 
-  it('should delete a transaction', async () => {
-    const res = await app.inject({
-      method: 'DELETE',
-      url: `/transactions/${transactionId}`,
-      headers: { authorization: `Bearer ${token}` },
+      const page2 = await app.inject({
+        method: 'GET',
+        url: '/transactions?page=2&limit=5',
+        headers: { authorization: `Bearer ${token}` },
+      })
+      expect(page2.statusCode).toBe(200)
+      expect(page2.json().data.length).toBe(5)
+      expect(page2.json().data[0].id).not.toBe(page1.json().data[0].id)
     })
-    expect(res.statusCode).toBe(204)
+
+    it('should respect limit parameter', async () => {
+      const res = await app.inject({
+        method: 'GET',
+        url: '/transactions?limit=3',
+        headers: { authorization: `Bearer ${token}` },
+      })
+      expect(res.statusCode).toBe(200)
+      expect(res.json().data.length).toBe(3)
+    })
+
+    it('should create then update a transaction', async () => {
+      const createRes = await app.inject({
+        method: 'POST',
+        url: '/transactions',
+        headers: { authorization: `Bearer ${token}` },
+        payload: {
+          tanggal: '2026-06-11T10:00:00.000Z',
+          jenisProdukId: productA.id,
+          quantity: 2,
+          tipePembayaranId: paymentA.id,
+        },
+      })
+      expect(createRes.statusCode).toBe(201)
+      const created = createRes.json()
+      transactionId = created.id
+
+      const updateRes = await app.inject({
+        method: 'PUT',
+        url: `/transactions/${transactionId}`,
+        headers: { authorization: `Bearer ${token}` },
+        payload: {
+          tanggal: '2026-06-11T10:00:00.000Z',
+          jenisProdukId: productB.id,
+          quantity: 3,
+          tipePembayaranId: paymentB.id,
+        },
+      })
+      expect(updateRes.statusCode).toBe(200)
+      expect(updateRes.json().jenisProduk).toBe(productB.name)
+      expect(updateRes.json().tipePembayaran).toBe(paymentB.name)
+      expect(updateRes.json().totalHarga).toBe(productB.hargaSatuan * 3)
+    })
+
+    it('should return 404 for updating non-existent transaction', async () => {
+      const res = await app.inject({
+        method: 'PUT',
+        url: '/transactions/999999',
+        headers: { authorization: `Bearer ${token}` },
+        payload: {
+          tanggal: '2026-06-11T10:00:00.000Z',
+          jenisProdukId: productA.id,
+          quantity: 1,
+          tipePembayaranId: paymentA.id,
+        },
+      })
+      expect(res.statusCode).toBe(404)
+    })
+
+    it('should create then delete a transaction', async () => {
+      const createRes = await app.inject({
+        method: 'POST',
+        url: '/transactions',
+        headers: { authorization: `Bearer ${token}` },
+        payload: {
+          tanggal: '2026-06-11T10:00:00.000Z',
+          jenisProdukId: productA.id,
+          quantity: 1,
+          tipePembayaranId: paymentA.id,
+        },
+      })
+      expect(createRes.statusCode).toBe(201)
+      const created = createRes.json()
+      transactionId = created.id
+
+      const deleteRes = await app.inject({
+        method: 'DELETE',
+        url: `/transactions/${transactionId}`,
+        headers: { authorization: `Bearer ${token}` },
+      })
+      expect(deleteRes.statusCode).toBe(204)
+      transactionId = 0
+    })
+
+    it('should return 404 for deleting non-existent transaction', async () => {
+      const res = await app.inject({
+        method: 'DELETE',
+        url: '/transactions/999999',
+        headers: { authorization: `Bearer ${token}` },
+      })
+      expect(res.statusCode).toBe(404)
+    })
   })
 })
