@@ -20,14 +20,14 @@ const confirm = useConfirm()
 const toast = useToast()
 
 const tagColors = [
-  '#93C5FD',
-  '#86EFAC',
-  '#FDE047',
-  '#FCA5A5',
-  '#C4B5FD',
-  '#F9A8D4',
-  '#67E8F9',
-  '#FDBA74',
+  'hsla(0, 100%, 50%, 0.1)',
+  'hsla(45, 100%, 50%, 0.1)',
+  'hsla(90, 100%, 50%, 0.1)',
+  'hsla(135, 100%, 50%, 0.1)',
+  'hsla(180, 100%, 50%, 0.1)',
+  'hsla(225, 100%, 50%, 0.1)',
+  'hsla(270, 100%, 50%, 0.1)',
+  'hsla(315, 100%, 50%, 0.1)',
 ]
 
 const productColorMap = computed(() => {
