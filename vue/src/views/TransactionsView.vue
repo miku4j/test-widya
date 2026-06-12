@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import DataTable from 'primevue/datatable'
 import Column from 'primevue/column'
 import Button from 'primevue/button'
@@ -10,19 +10,37 @@ import { useConfirm } from 'primevue/useconfirm'
 import { useToast } from 'primevue/usetoast'
 import Toast from 'primevue/toast'
 import { useTransactionsStore } from '@/stores/transactions'
+import { useOptionsStore } from '@/stores/options'
 import TransactionDialog from '@/components/TransactionDialog.vue'
 import type { Transaction, TransactionPayload } from '@/stores/transactions'
 
 const store = useTransactionsStore()
+const optionsStore = useOptionsStore()
 const confirm = useConfirm()
 const toast = useToast()
+
+const tagColors = [
+  '#3B82F6', '#10B981', '#F59E0B', '#EF4444',
+  '#8B5CF6', '#EC4899', '#06B6D4', '#F97316',
+]
+
+const productColorMap = computed(() => {
+  const map: Record<string, string> = {}
+  optionsStore.jenisProdukOptions.forEach((opt, i) => {
+    map[opt.label] = tagColors[i % tagColors.length]
+  })
+  return map
+})
 
 const startDate = ref<Date>()
 const endDate = ref<Date>()
 const showDialog = ref(false)
 const editingTransaction = ref<Transaction | null>(null)
 
-onMounted(() => load())
+onMounted(() => {
+  optionsStore.fetch()
+  load()
+})
 
 async function load() {
   const params: { startDate?: string; endDate?: string } = {}
@@ -145,7 +163,7 @@ function formatDate(value: string) {
       </Column>
       <Column field="jenisProduk" header="Jenis Produk" sortable style="min-width: 140px">
         <template #body="{ data }">
-          <Tag :value="data.jenisProduk" />
+          <Tag :value="data.jenisProduk" :style="{ backgroundColor: productColorMap[data.jenisProduk] }" />
         </template>
       </Column>
       <Column field="quantity" header="Quantity" sortable style="width: 100px" />
