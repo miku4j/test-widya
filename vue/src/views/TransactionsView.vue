@@ -38,6 +38,14 @@ const productColorMap = computed(() => {
   return map
 })
 
+const paymentColorMap = computed(() => {
+  const map: Record<string, string> = {}
+  optionsStore.tipePembayaranOptions.forEach((opt, i) => {
+    map[opt.label] = tagColors[(i + 4) % tagColors.length]!
+  })
+  return map
+})
+
 const startDate = ref<Date>()
 const endDate = ref<Date>()
 const showDialog = ref(false)
@@ -188,7 +196,15 @@ function formatDate(value: string) {
       <Column field="totalHarga" header="Total Harga" sortable style="min-width: 130px">
         <template #body="{ data }"> Rp {{ formatCurrency(data.totalHarga) }} </template>
       </Column>
-      <Column field="tipePembayaran" header="Pembayaran" sortable style="min-width: 120px" />
+      <Column field="tipePembayaran" header="Pembayaran" sortable style="min-width: 120px">
+        <template #body="{ data }">
+          <Tag
+            class="font-normal! text-inherit!"
+            :value="data.tipePembayaran"
+            :style="{ backgroundColor: paymentColorMap[data.tipePembayaran] }"
+          />
+        </template>
+      </Column>
       <Column header="Aksi" style="width: 120px">
         <template #body="{ data }">
           <div class="flex gap-1">
