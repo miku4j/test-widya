@@ -177,6 +177,11 @@ function formatDate(value: string) {
       scrollHeight="flex"
       class="border border-gray-200 dark:border-gray-700 rounded-lg overflow-hidden"
     >
+      <Column header="#" style="width: 50px">
+        <template #body="{ index }">
+          {{ index + 1 }}
+        </template>
+      </Column>
       <Column field="kode" header="Kode" sortable style="min-width: 140px" />
       <Column field="tanggal" header="Tanggal" sortable style="min-width: 160px">
         <template #body="{ data }">
