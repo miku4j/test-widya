@@ -32,7 +32,7 @@ async function handleLogin() {
 
 <template>
   <div class="flex items-center justify-center min-h-[80vh]">
-    <Card style="width: 380px">
+    <Card class="dark:bg-gray-800 dark:text-gray-100" style="width: 380px">
       <template #title>
         <div class="text-center text-xl font-semibold">Login</div>
       </template>
@@ -41,12 +41,12 @@ async function handleLogin() {
           <Message v-if="error" severity="error" :closable="false">{{ error }}</Message>
 
           <div class="flex flex-col gap-1">
-            <label class="text-sm font-medium" for="username">Username</label>
+            <label class="text-sm font-medium dark:text-gray-300" for="username">Username</label>
             <InputText id="username" v-model="username" placeholder="admin" fluid />
           </div>
 
           <div class="flex flex-col gap-1">
-            <label class="text-sm font-medium" for="password">Password</label>
+            <label class="text-sm font-medium dark:text-gray-300" for="password">Password</label>
             <Password
               id="password"
               v-model="password"

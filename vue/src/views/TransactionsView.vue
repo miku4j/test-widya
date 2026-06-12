@@ -140,27 +140,29 @@ function formatDate(value: string) {
   <ConfirmDialog />
 
   <div class="flex flex-col gap-4">
-    <div class="flex items-center justify-between">
-      <h1 class="text-2xl font-bold text-gray-800">Transaksi</h1>
+    <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2">
+      <h1 class="text-2xl font-bold text-gray-800 dark:text-gray-100">Transaksi</h1>
       <Button label="Tambah Transaksi" icon="pi pi-plus" @click="openCreate" />
     </div>
 
-    <div class="flex items-center gap-3 flex-wrap">
-      <DatePicker v-model="startDate" placeholder="Dari tanggal" showIcon :maxDate="endDate" />
-      <DatePicker v-model="endDate" placeholder="Sampai tanggal" showIcon :minDate="startDate" />
-      <Button label="Filter" severity="secondary" @click="load" />
-      <Button
-        label="Reset"
-        severity="secondary"
-        text
-        @click="
-          () => {
-            startDate = undefined
-            endDate = undefined
-            load()
-          }
-        "
-      />
+    <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 flex-wrap">
+      <DatePicker v-model="startDate" placeholder="Dari tanggal" showIcon :maxDate="endDate" fluid />
+      <DatePicker v-model="endDate" placeholder="Sampai tanggal" showIcon :minDate="startDate" fluid />
+      <div class="flex gap-2">
+        <Button label="Filter" severity="secondary" @click="load" />
+        <Button
+          label="Reset"
+          severity="secondary"
+          text
+          @click="
+            () => {
+              startDate = undefined
+              endDate = undefined
+              load()
+            }
+          "
+        />
+      </div>
     </div>
 
     <DataTable
@@ -172,7 +174,9 @@ function formatDate(value: string) {
       :rowsPerPageOptions="[5, 10, 25, 50]"
       sortField="tanggal"
       :sortOrder="-1"
-      class="shadow-sm rounded-lg"
+      scrollable
+      scrollHeight="flex"
+      class="border border-gray-200 dark:border-gray-700 rounded-lg overflow-hidden"
     >
       <Column field="kode" header="Kode" sortable style="min-width: 140px" />
       <Column field="tanggal" header="Tanggal" sortable style="min-width: 160px">

@@ -83,7 +83,7 @@ function submit() {
     :header="transaction ? 'Edit Transaksi' : 'Tambah Transaksi'"
     modal
     dismissable-mask
-    :style="{ width: '480px' }"
+    :style="{ width: 'min(480px, 95vw)' }"
     @update:visible="$emit('close')"
   >
     <div class="flex flex-col gap-4">
