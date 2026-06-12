@@ -1,7 +1,7 @@
 import { FastifyInstance } from 'fastify'
 import { db } from '../db/connection.js'
 import { transactions, productTypes } from '../db/schema.js'
-import { eq, and, gte, lte, desc, sql } from 'drizzle-orm'
+import { eq, and, gte, lte, desc, asc, sql } from 'drizzle-orm'
 import crypto from 'node:crypto'
 import { TransactionSchema } from '@app/shared/schemas/transaction.js'
 
@@ -31,11 +31,13 @@ export async function transactionRoutes(app: FastifyInstance) {
   app.addHook('preHandler', app.authenticate)
 
   app.get('/', async (request) => {
-    const { startDate, endDate, page, limit } = request.query as {
+    const { startDate, endDate, page, limit, sortField, sortOrder } = request.query as {
       startDate?: string
       endDate?: string
       page?: string
       limit?: string
+      sortField?: string
+      sortOrder?: string
     }
 
     const currentPage = Math.max(1, Number(page) || 1)
@@ -52,13 +54,24 @@ export async function transactionRoutes(app: FastifyInstance) {
       .from(transactions)
       .where(where)
 
+    const sortFieldMap: Record<string, any> = {
+      kode: transactions.kode,
+      tanggal: transactions.tanggal,
+      quantity: transactions.quantity,
+      hargaSatuan: transactions.hargaSatuan,
+      totalHarga: transactions.totalHarga,
+    }
+
+    const column = sortFieldMap[sortField ?? ''] ?? transactions.tanggal
+    const orderBy = sortOrder === 'asc' ? asc(column) : desc(column)
+
     const data = await db.query.transactions.findMany({
       with: {
         jenisProduk: true,
         tipePembayaran: true,
       },
       where,
-      orderBy: desc(transactions.tanggal),
+      orderBy,
       offset,
       limit: pageSize,
     })

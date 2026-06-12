@@ -34,6 +34,8 @@ export const useTransactionsStore = defineStore('transactions', () => {
     endDate?: string
     page?: number
     limit?: number
+    sortField?: string
+    sortOrder?: string
   }) {
     loading.value = true
     try {

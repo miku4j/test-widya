@@ -52,6 +52,8 @@ const showDialog = ref(false)
 const editingTransaction = ref<Transaction | null>(null)
 const firstRow = ref(0)
 const rows = ref(10)
+const sortField = ref('tanggal')
+const sortOrder = ref(-1)
 
 onMounted(() => {
   optionsStore.fetch()
@@ -64,17 +66,28 @@ async function load() {
     endDate?: string
     page?: number
     limit?: number
+    sortField?: string
+    sortOrder?: string
   } = {}
   if (startDate.value) params.startDate = startDate.value.toISOString()
   if (endDate.value) params.endDate = endDate.value.toISOString()
   params.page = Math.floor(firstRow.value / rows.value) + 1
   params.limit = rows.value
+  params.sortField = sortField.value
+  params.sortOrder = sortOrder.value === -1 ? 'desc' : 'asc'
   await store.fetch(params)
 }
 
 function onPage(event: { first: number; rows: number }) {
   firstRow.value = event.first
   rows.value = event.rows
+  load()
+}
+
+function onSort(event: any) {
+  firstRow.value = 0
+  sortField.value = typeof event.sortField === 'string' ? event.sortField : 'tanggal'
+  sortOrder.value = event.sortOrder ?? -1
   load()
 }
 
@@ -191,12 +204,13 @@ function formatDate(value: string) {
       stripedRows
       paginator
       :rowsPerPageOptions="[5, 10, 25, 50]"
-      sortField="tanggal"
-      :sortOrder="-1"
+      :sortField="sortField"
+      :sortOrder="sortOrder"
       scrollable
       scrollHeight="flex"
       class="border border-gray-200 dark:border-gray-700 rounded-lg overflow-hidden"
       @page="onPage"
+      @sort="onSort"
     >
       <Column header="#" style="width: 50px">
         <template #body="{ index }">
@@ -209,7 +223,7 @@ function formatDate(value: string) {
           {{ formatDate(data.tanggal) }}
         </template>
       </Column>
-      <Column field="jenisProduk" header="Jenis Produk" sortable style="min-width: 140px">
+      <Column field="jenisProduk" header="Jenis Produk" style="min-width: 140px">
         <template #body="{ data }">
           <Tag
             class="font-normal! text-inherit!"
@@ -225,7 +239,7 @@ function formatDate(value: string) {
       <Column field="totalHarga" header="Total Harga" sortable style="min-width: 130px">
         <template #body="{ data }"> Rp {{ formatCurrency(data.totalHarga) }} </template>
       </Column>
-      <Column field="tipePembayaran" header="Pembayaran" sortable style="min-width: 120px">
+      <Column field="tipePembayaran" header="Pembayaran" style="min-width: 120px">
         <template #body="{ data }">
           <Tag
             class="font-normal! text-inherit!"
