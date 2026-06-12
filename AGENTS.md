@@ -54,7 +54,7 @@ Nginx strips the `/api/` prefix. Fastify registers routes **without** `/api/`:
 │   │       ├── transactions.ts # GET/POST/PUT/DELETE /transactions
 │   │       └── options.ts    # GET /options (product + payment types)
 │   └── test/
-│       └── api.test.ts  # 8 tests (auth + CRUD)
+│       └── api.test.ts  # 10 tests (auth + CRUD + date filter)
 └── vue/                 # Vue 3 + Vite frontend
     ├── Dockerfile       # CMD: vite dev
     ├── package.json     # primevue, tailwindcss, axios, pinia, vue-router
@@ -169,7 +169,6 @@ Both POST and PUT `/transactions` use a shared Zod schema (`shared/src/schemas/t
 
 - **LoginView**: Card layout with `InputText` + `Password`. Calls `authStore.login()`. On success → redirect to `/`.
 - **TransactionsView**: PrimeVue `DataTable` with sort/paginator. Date filter row with two `DatePicker`s. Actions: Tambah (opens dialog), Edit (pencil icon), Delete (trash icon with ConfirmDialog).
-- **TransactionDialog**: Modal form for create/edit. Fields: tanggal (DatePicker), jenis_produk (Select), quantity/harga_satuan (InputNumber), total_harga (disabled, auto-computed), tipe_pembayaran (Select).
 - **TransactionDialog**: Modal form for create/edit. Fields: tanggal (DatePicker with time), jenis_produk (Select), quantity/harga_satuan (InputNumber), total_harga (disabled, auto-computed), tipe_pembayaran (Select). Validated with Zod before submit, inline error messages per field.
 - **Auth guard**: `router.beforeEach` redirects unauthenticated users to `/login`, and redirects logged-in users away from `/login` to `/`.
 - **Dark mode**: Enabled by default via `.dark` class on `<html>`. Toggle button in AppLayout toolbar. Persisted in localStorage.
@@ -180,12 +179,12 @@ Both POST and PUT `/transactions` use a shared Zod schema (`shared/src/schemas/t
 ```yaml
 services:
   nginx:     nginx:alpine       :8080 (mount ./nginx/nginx.conf)
-  api:       build: ./api       :3000 (mount ./api:/app + ./shared:/shared, env_file ./.env)
-  vue:       build: ./vue       :5173 (mount ./vue:/app + ./shared:/shared)
+  api:       build: . / api/Dockerfile  :3000 (mount ./api:/app + /app/node_modules + ./shared:/shared, env_file ./.env)
+  vue:       build: . / vue/Dockerfile  :5173 (mount ./vue:/app + /app/node_modules + ./shared:/shared)
   postgres:  postgres:17-alpine :5432 (volume pgdata, init.sql, healthcheck)
 ```
 
-Both `api` and `vue` services rely on the host's `node_modules` via bind mount (no anonymous or named node_modules volume). Run `npm install` locally after pulling.
+Dependencies are installed during the Docker build (the `RUN npm install` step). An anonymous volume (`/app/node_modules`) prevents the bind mount from hiding the container's `node_modules`.
 
 ## Common Commands
 
@@ -221,6 +220,7 @@ npm install              # installs zod dependency
 ```bash
 docker compose up -d
 # Access: http://localhost:8080
+# No need to npm install on host — deps installed during Docker build
 ```
 
 ### Tests only
@@ -240,22 +240,20 @@ export const authPlugin = fp(async (app) => { ... })
 ### 2. Drizzle returns camelCase
 Despite `integer('total_harga')` in the DB, `.returning()` returns objects with camelCase JS keys: `{ totalHarga }`. Write tests/consumers accordingly.
 
-### 3. Native modules & Node.js version mismatch
-Both `api` and `vue` services use bind mounts (`./api:/app`, `./vue:/app`) that expose the **host's** `node_modules` to the container. If the host and container run different Node.js major versions, native binary modules (e.g. `esbuild`, rolldown's binding) may fail with `NODE_MODULE_VERSION` mismatch.
-
-**Fix**: Keep the Dockerfile base image matching the host's Node.js major version. The host runs Node 26, so images use `node:26-bookworm` (glibc, matching Arch Linux). If you upgrade host Node, update Dockerfiles accordingly.
-
-### 4. `@app/shared` symlink in Docker
+### 3. `@app/shared` symlink in Docker
 Both services bind-mount `./shared:/shared` so the npm `file:` symlink (`node_modules/@app/shared -> ../../../shared`) resolves inside containers. If the container can't find `@app/shared`, ensure the mount is present in `docker-compose.yml`.
 
-### 5. Vitest resolve alias for `@app/shared`
+### 4. Vitest resolve alias for `@app/shared`
 Tests use `app.inject()` directly. The vitest config (`vitest.config.ts`) has a `resolve.alias` mapping `@app/shared → ../shared/src` so Vite resolves the package correctly during tests.
 
-### 6. Vite resolve alias for `@app/shared`
+### 5. Vite resolve alias for `@app/shared`
 The Vue `vite.config.ts` also has the same `resolve.alias` for `@app/shared → ../shared/src`, so Vite resolves the shared module during dev and build.
 
-### 7. Nginx `/api/` prefix stripping
+### 6. Nginx `/api/` prefix stripping
 `proxy_pass http://api:3000/;` (with trailing slash) strips the matched prefix. Expect Fastify to receive `/auth` not `/api/auth`. If you add `proxy_pass` without a trailing slash, nginx may still strip — test empirically.
 
-### 8. .env file location
+### 7. .env file location
 The root `.env` is used by Docker Compose (`env_file: ./.env`). Tests use `DATABASE_URL` hardcoded in `vitest.config.ts`. Generate a secret with `npm run generate:secret` in `api/`.
+
+### 8. Stale `node_modules` anonymous volume
+When deps change (you add/remove a package), rebuild the image and run `docker compose down -v` to clear the anonymous `node_modules` volume, otherwise the old volume shadows the new image's deps.

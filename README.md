@@ -25,12 +25,28 @@ The Nginx strips the `/api/` prefix so Fastify routes are registered without it 
 
 ## Quick Start
 
+### Docker (recommended)
+
 ```bash
+docker compose up -d
+# → http://localhost:8080
+```
+
+### Local development
+
+```bash
+# Install dependencies
 cd shared && npm install
 cd ../api && npm install
 cd ../vue && npm install
-cd .. && docker compose up -d
-# → http://localhost:8080
+cd ..
+
+# Start database
+docker compose up -d postgres
+
+# In separate terminals:
+cd api && npm run dev     # → :3000
+cd vue && npm run dev     # → :5173
 ```
 
 **Login:** `admin` / `admin`
@@ -133,8 +149,7 @@ All endpoints except `/auth/login` require `Authorization: Bearer <token>`.
 
 ### Prerequisites
 
-- Node.js 26+
-- Docker & Docker Compose
+- Docker & Docker Compose (or Node.js 26+ for local dev)
 - PostgreSQL 17 (for tests)
 
 ### Commands
@@ -165,7 +180,10 @@ All endpoints except `/auth/login` require `Authorization: Bearer <token>`.
 ### Running tests
 
 ```bash
+# Start the database
 docker compose up -d postgres
+
+# Run tests locally (requires Node.js)
 cd api && npm test
 ```
 
