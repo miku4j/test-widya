@@ -1,7 +1,8 @@
 import { db } from './connection.js'
-import { users, productTypes, paymentTypes } from './schema.js'
+import { users, productTypes, paymentTypes, transactions } from './schema.js'
 import { eq } from 'drizzle-orm'
 import bcrypt from 'bcryptjs'
+import crypto from 'node:crypto'
 
 const defaultProductTypes = [
   { name: 'Oli', hargaSatuan: 20000 },
@@ -33,4 +34,32 @@ export async function seed() {
       await db.insert(paymentTypes).values({ name })
     }
   }
+
+  const anyTx = await db.select({ id: transactions.id }).from(transactions).limit(1)
+  if (anyTx.length > 0) return
+
+  const products = await db.select().from(productTypes).orderBy(productTypes.id)
+  const payments = await db.select().from(paymentTypes).orderBy(paymentTypes.id)
+  const now = new Date()
+
+  const txData = Array.from({ length: 30 }, () => {
+    const product = products[Math.floor(Math.random() * products.length)]
+    const payment = payments[Math.floor(Math.random() * payments.length)]
+    const quantity = Math.floor(Math.random() * 10) + 1
+    const totalHarga = quantity * product.hargaSatuan
+    const date = new Date(+now - Math.floor(Math.random() * 30 * 86400000))
+    date.setHours(Math.floor(Math.random() * 24), Math.floor(Math.random() * 60), 0, 0)
+
+    return {
+      kode: `T-${crypto.randomUUID().slice(0, 8)}`,
+      tanggal: date,
+      jenisProdukId: product.id,
+      quantity,
+      hargaSatuan: product.hargaSatuan,
+      totalHarga,
+      tipePembayaranId: payment.id,
+    }
+  })
+
+  await db.insert(transactions).values(txData)
 }
